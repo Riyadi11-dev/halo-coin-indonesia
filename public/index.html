@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#092d27">
+  <title>Halo Coin Indonesia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="snow" aria-hidden="true">✦　❄　✧　❄　✦　❄　✧　❄　✦</div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-icon">✧</span><span>HALO <b>COIN</b><small>INDONESIA</small></span></a>
+    <div id="topUser" class="top-user hidden"></div>
+  </header>
+
+  <main>
+    <section id="authView" class="auth-wrap">
+      <div class="hero">
+        <div class="eyebrow">✦ FESTIVE SEASON 2027 ✦</div>
+        <h1>Awali Tahun Baru<br><em>dengan semangat baru.</em></h1>
+        <p>Kumpulkan poin simulasi, selesaikan tugas, dan terhubung dengan Admin Utama dalam satu tempat.</p>
+        <div class="hero-tags"><span>✧ Poin digital</span><span>✧ Misi & tugas</span><span>✧ Ruang bantuan</span></div>
+        <div class="ornament">❄　✦　❄</div>
+      </div>
+      <div class="auth-card">
+        <div class="tabs"><button class="tab active" data-tab="login">Masuk</button><button class="tab" data-tab="register">Daftar akun</button></div>
+        <form id="loginForm" class="auth-form">
+          <h2>Selamat datang</h2><p class="muted">Masuk ke akun Halo Coin kamu.</p>
+          <label>Email<input name="email" type="email" placeholder="nama@email.com" required autocomplete="email"></label>
+          <label>Password<input name="password" type="password" placeholder="Masukkan password" required autocomplete="current-password"></label>
+          <button class="btn primary wide">Masuk ke aplikasi <span>→</span></button>
+        </form>
+        <form id="registerForm" class="auth-form hidden">
+          <h2>Buat akun baru</h2><p class="muted">Daftar untuk mendapatkan ID pengguna.</p>
+          <label>Nama lengkap<input name="name" minlength="2" maxlength="70" required placeholder="Nama kamu"></label>
+          <label>Email<input name="email" type="email" required placeholder="nama@email.com"></label>
+          <label>Password<input name="password" type="password" minlength="8" required placeholder="Minimal 8 karakter"></label>
+          <button class="btn primary wide">Buat akun <span>→</span></button>
+        </form>
+        <p id="authMsg" class="form-msg" role="status"></p>
+        <div class="fineprint">Aplikasi demonstrasi untuk tugas. Poin bukan uang dan tidak memiliki nilai tukar atau pembayaran nyata.</div>
+      </div>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="welcome-row"><div><div class="eyebrow">HALO, SELAMAT DATANG</div><h1 id="welcomeName">Pengguna</h1><p class="muted">Semoga harimu menyenangkan. Yuk, lanjutkan aktivitasmu!</p></div><div class="season-chip">❄ Nataru 2027</div></div>
+      <div class="balance-card">
+        <div><div class="balance-label">TOTAL POIN KAMU</div><div class="balance-number"><span id="coinBalance">0</span> <small>COIN</small></div><p>Nilai simulasi: <b id="coinRupiah">Rp0</b></p></div>
+        <div class="coin-art">✧<span>◉</span>✧</div>
+      </div>
+      <nav class="nav-tabs" id="mainNav">
+        <button class="nav-btn active" data-page="home">⌂ <span>Beranda</span></button>
+        <button class="nav-btn" data-page="tasks">▣ <span>Tugas</span></button>
+        <button class="nav-btn" data-page="chat">✉ <span>Chat admin</span></button>
+        <button class="nav-btn" data-page="notifications">♧ <span>Notifikasi</span></button>
+        <button class="nav-btn admin-only hidden" data-page="admin">⚙ <span>Admin</span></button>
+      </nav>
+
+      <section id="page-home" class="page">
+        <div class="section-heading"><div><div class="eyebrow">YOUR SPACE</div><h2>Ringkasan akun</h2></div><span class="pill">● Aktif</span></div>
+        <div class="grid-2">
+          <article class="panel"><h3>Profil pengguna</h3><div class="profile-line"><div class="avatar" id="avatarLetter">H</div><div><b id="profileName">Nama</b><small id="profileEmail">email</small><small class="user-code" id="profileCode">HC-000000</small></div></div></article>
+          <article class="panel"><h3>Aktivitas cepat</h3><div class="quick-actions"><button class="quick" data-go="tasks">＋ Kirim bukti tugas</button><button class="quick" data-go="chat">✉ Hubungi admin</button><button class="quick" data-go="redeem">◇ Ajukan permintaan simulasi</button></div></article>
+        </div>
+        <div class="grid-2 lower-grid"><article class="panel"><h3>Riwayat poin</h3><div id="transactions" class="empty">Belum ada perubahan poin.</div></article><article class="panel"><h3>Tugas terakhir</h3><div id="recentSubmissions" class="empty">Belum ada tugas.</div></article></div>
+        <article class="panel redemption-panel" id="redeemPanel"><div><div class="eyebrow">SIMULASI SAJA</div><h3>Permintaan penukaran poin</h3><p class="muted">Kirim permintaan untuk dicatat dan ditinjau admin. Tidak ada pencairan atau pembayaran uang sungguhan.</p></div><form id="redeemForm" class="redeem-form"><label>Jumlah poin<input type="number" name="coins" min="1" required placeholder="Contoh: 100"></label><label>Catatan (opsional)<input name="note" maxlength="300" placeholder="Tulis pesan untuk admin"></label><button class="btn secondary">Kirim permintaan</button></form></article>
+      </section>
+
+      <section id="page-tasks" class="page hidden">
+        <div id="taskList" class="panel" style="margin-bottom:14px"><p class="muted">Memuat tugas...</p></div>
+        <div class="section-heading"><div><div class="eyebrow">MISSION BOARD</div><h2>Kirim bukti tugas</h2><p class="muted">Unggah foto hasil pengerjaan (pilih tugas jika ada).</p></div></div>
+        <div class="grid-2">
+          <form id="taskForm" class="panel task-form"><label>Judul tugas<input name="title" required minlength="3" maxlength="100" placeholder="Contoh: Tugas desain poster"></label><label>Deskripsi<textarea name="description" required minlength="5" maxlength="1000" rows="4" placeholder="Jelaskan tugas yang sudah dikerjakan..."></textarea></label><label>Tugas terkait<select name="taskId" id="taskIdSelect"><option value="">Tanpa tugas tertaut</option></select></label><label>Foto bukti (JPG/PNG/WEBP, maks. 4 MB)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn primary">Kirim bukti tugas →</button></form>
+          <article class="panel"><h3>Status pengumpulan</h3><div id="mySubmissions" class="empty">Belum ada pengumpulan tugas.</div></article>
+        </div>
+      </section>
+
+      <section id="page-chat" class="page hidden">
+        <div class="section-heading"><div><div class="eyebrow">HELP CENTER</div><h2>Terhubung dengan admin</h2><p class="muted">Kirim pesan kepada Admin Utama.</p></div><span class="pill">Admin Utama</span></div>
+        <div class="panel chat-panel"><div id="chatMessages" class="chat-messages"><div class="empty">Belum ada percakapan. Mulai dengan mengirim pesan.</div></div><form id="chatForm" class="chat-compose"><input name="body" maxlength="1000" required placeholder="Tulis pesan..." autocomplete="off"><button class="btn primary">Kirim</button></form></div>
+      </section>
+
+      <section id="page-notifications" class="page hidden">
+        <div class="section-heading"><div><div class="eyebrow">UPDATES</div><h2>Notifikasi</h2></div></div><div id="notificationList" class="panel notification-list">Memuat notifikasi...</div>
+      </section>
+
+      <section id="page-admin" class="page hidden">
+        <div class="section-heading"><div><div class="eyebrow">CONTROL CENTER</div><h2>Dashboard Admin Utama</h2><p class="muted">Kelola akun, poin simulasi, tugas, dan pesan.</p></div><span class="pill admin-pill">ADMIN</span></div>
+        <div id="adminStats" class="stats-grid"></div>
+        <div id="adminTasksList" class="panel" style="margin-bottom:14px"><h3>Daftar tugas</h3></div>
+        <div class="admin-layout">
+          <article class="panel"><div class="panel-title"><h3>Daftar pengguna</h3><input id="userSearch" class="search" placeholder="Cari nama, email, atau ID..."></div><div id="userList" class="table-wrap">Memuat pengguna...</div></article>
+          <article class="panel"><h3>Kelola poin pengguna</h3><form id="coinForm" class="admin-form"><label>ID pengguna<input name="userId" type="number" min="1" required placeholder="ID database pengguna"></label><label>Jumlah poin (+ tambah / − kurangi)<input name="amount" type="number" required placeholder="Contoh: 100 atau -50"></label><label>Catatan<input name="note" maxlength="200" placeholder="Alasan perubahan poin"></label><button class="btn primary">Simpan perubahan poin</button></form><p class="hint">Setiap perubahan dicatat dalam riwayat beserta ID admin.</p></article>
+        </div>
+        <div class="admin-layout lower-grid">
+          <article class="panel"><h3>Pemeriksaan tugas</h3><div id="adminSubmissions" class="admin-list">Memuat...</div></article>
+          <article class="panel"><h3>Pesan masuk</h3><div id="adminMessages" class="admin-list">Memuat...</div></article>
+        </div>
+        <article class="panel"><h3>Kirim notifikasi ke semua pengguna</h3><form id="broadcastForm" class="broadcast-form"><input name="title" required maxlength="100" placeholder="Judul notifikasi"><input name="body" required maxlength="500" placeholder="Isi notifikasi"><button class="btn secondary">Kirim notifikasi</button></form></article>
+        <article class="panel"><h3>Permintaan poin simulasi</h3><div id="adminRedemptions" class="admin-list">Memuat...</div></article>
+      </section>
+    </section>
+  </main>
+  <footer>© 2027 Halo Coin Indonesia <span>Made for learning · Nataru Edition</span></footer>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
