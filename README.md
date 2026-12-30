@@ -1,51 +1,90 @@
 # Halo Coin Indonesia
 
-Web app responsif untuk tugas. Harap patuhi ketentuan yang berlaku pada aplikasi ini.
+Aplikasi web poin & tugas bertema Nataru 2027. Admin membuat soal/tugas, mempublikasikannya, pengguna mengambil soal, mengirim jawaban + foto bukti, lalu Admin memeriksa dan memberi reward coin.
+
+## Stack & struktur
+
+- Node.js >= 22.5 (memakai `node:sqlite`), Express 4, express-session, helmet, multer, bcryptjs, dotenv.
+- Database SQLite lokal di `data/halo-coin.sqlite`, upload di `uploads/`, sesi di `data/sessions.json`.
+- Frontend statis tanpa framework: `public/index.html`, `public/style.css`, `public/app.js` (ikon vektor inline SVG, tanpa emoji).
+
+```
+server.js              API Express + migrasi skema + seed admin
+public/index.html      Markup dashboard Admin & User
+public/app.js          Semua interaksi (fetch, render, event delegation)
+public/style.css       Token desain (hijau #047857, gold #d9b96e, cream #f7f5ee)
+scripts/verify-flow.mjs Uji end-to-end alur Admin -> User (28 pemeriksaan)
+backupcode_coding-high/ Cadangan file sebelum perbaikan
+```
 
 ## Fitur
-- Registrasi dan login pengguna, User ID unik.
-- Dashboard saldo dan riwayat perubahan poin.
-- Upload bukti tugas (JPG/PNG/WEBP, maksimal 4 MB).
-- Chat pengguna dengan Admin Utama.
-- Notifikasi pengguna dan admin.
-- Dashboard admin: daftar/cari pengguna, add/remove poin, blokir/buka blokir akun.
-- Pemeriksaan tugas dan permintaan penghargaan.
-- Database SQLite lokal.
+
+Admin:
+- Membuat soal/tugas dengan status `draft` atau `published`, reward coin, dan deskripsi.
+- Mengedit (judul, deskripsi, reward), mempublikasikan/menjadikan draft, serta menghapus soal beserta klaim & jawabannya.
+- Melihat daftar pengguna + pencarian, menambah/mengurangi poin, memblokir/membuka blokir akun.
+- Melihat jawaban pengguna (nama, ID pengguna, judul soal, klaim) dan menyetujui/menolak dengan catatan.
+- Membalas pesan pengguna, menghapus pesan, mengirim pengumuman ke semua pengguna, meninjau permintaan penukaran poin.
+
+Pengguna:
+- Melihat soal yang sudah dipublikasikan Admin (draft & ditutup tidak tampil).
+- Mengambil soal (`Ambil tugas ini`), mengirim jawaban + foto bukti (JPG/PNG/WEBP, maks 4 MB).
+- Melihat status pengerjaan (sedang dikerjakan, menunggu pemeriksaan, disetujui, ditolak) dan catatan admin.
+- Melihat saldo coin, nilai rupiah, riwayat poin, notifikasi, serta chat dengan Admin.
+- Satu pengguna hanya bisa mengirim satu jawaban aktif per soal; soal yang sama boleh dikerjakan beberapa pengguna.
+
+## Alur status tugas
+
+- `tasks.status`: `draft` (hanya admin) -> `published` (tampil di `/api/tasks` pengguna) -> `closed`. Publikasi mengirim notifikasi broadcast.
+- `task_claims.status`: `claimed` (diambil) -> `completed` (jawaban dikirim) -> `approved` / `rejected` (hasil pemeriksaan admin). Klaim `rejected` bisa diambil ulang.
+- Reward coin hanya diberikan sekali, saat admin menyetujui jawaban (bukan saat pengguna mengirim).
 
 ## Menjalankan secara lokal
-1. Pasang Node.js 18 atau lebih baru.
-2. Ekstrak ZIP ini, lalu buka terminal pada folder `halo-coin-indonesia`.
-3. Salin `.env.example` menjadi `.env`.
-4. Ganti `SESSION_SECRET` dengan string acak panjang (minimal 32 karakter), dan ganti `ADMIN_PASSWORD`.
-5. Jalankan:
+
+1. Pasang Node.js 22.5 atau lebih baru.
+2. Salin `.env.example` menjadi `.env` lalu isi `SESSION_SECRET` acak minimal 32 karakter dan `ADMIN_PASSWORD` baru.
+3. Jalankan:
    ```bash
    npm install
    npm start
    ```
-6. Buka `http://localhost:3000`.
+4. Buka `http://localhost:3000`.
 
-Akun admin pertama dibuat otomatis dari `.env`:
-- Email: nilai `ADMIN_EMAIL`
-- Password: nilai `ADMIN_PASSWORD`
+Akun admin pertama dibuat otomatis dari `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). Bila `.env` tidak ada, dipakai akun demo `admin@halocoin.local` / `GantiPasswordAdmin123!` — wajib diganti sebelum dipakai.
 
-Jika tidak membuat `.env`, server menggunakan akun demo:
-- Email: `admin@halocoin.local`
-- Password: `GantiPasswordAdmin123!`
+Variabel opsional: `PORT` (default 3000), `DATA_DIR` (folder database & sesi), `DB_FILE` (path file SQLite), `UPLOAD_DIR` (folder upload). Nilai tukar tampilan dihitung di frontend: 1 coin = Rp1.000.
 
-**Wajib ganti password demo sebelum digunakan.** Admin awal hanya dibuat saat database masih belum memiliki akun admin. Untuk mengulang database demo, matikan server lalu hapus folder `data/` (semua data lokal akan hilang).
+## Migrasi database
 
-## Menjalankan dengan Hermes Agent
-1. Unggah/ekstrak folder proyek ini ke workspace yang dikelola Hermes Agent.
-2. Minta Hermes menjalankan perintah terminal `npm install`.
-3. Atur environment variables dari `.env.example` pada environment lokal.
-4. Jalankan `npm start`.
-5. Buka port 3000 melalui fitur preview/port forwarding yang disediakan environment Hermes.
+Server menjalankan migrasi otomatis saat start:
 
-Nama menu dan cara membuka port berbeda tergantung setup Hermes Agent. Jika workspace tidak menyediakan port publik, aplikasi tetap bisa dibuka dari komputer yang menjalankan server melalui `http://localhost:3000`.
+- Tabel `tasks` dimigrasikan ke CHECK `('draft','published','closed')`; nilai lama `open` menjadi `published`, `closed` tetap `closed`. Data, id, klaim, dan jawaban lama dipertahankan.
+- Kolom `submissions.claim_id` ditambahkan bila belum ada, tertaut ke `task_claims(id)`.
+- Backup database sebelum migrasi: `backupcode_coding-high/halo-coin.sqlite_backup_<timestamp>.sqlite`.
+
+## Pengujian
+
+```bash
+npm run verify
+```
+
+Menjalankan 28 pemeriksaan end-to-end terhadap server yang sedang berjalan (default `http://127.0.0.1:3000`, bisa diarahkan: `node scripts/verify-flow.mjs http://127.0.0.1:3101`): login admin, buat draft, pastikan draft tidak terlihat pengguna, publikasi, klaim, tolak jawaban tanpa klaim, kirim jawaban + foto, tolak jawaban ganda, admin melihat & menyetujui, reward hanya sekali di ledger, edit, hapus tugas berklaim, otorisasi admin/user, isolasi chat antar pengguna.
+
+Untuk uji tanpa menyentuh database asli, jalankan server kedua:
+
+```bash
+PORT=3101 DATA_DIR="C:/Users/Advan/AppData/Local/Temp/hci_test/data" UPLOAD_DIR="C:/Users/Advan/AppData/Local/Temp/hci_test/uploads" node server.js
+```
 
 ## Catatan keamanan
-- Ini starter/demo lokal, bukan sistem produksi.
-- Sebelum dipublikasikan: gunakan HTTPS, secret kuat, backup database, rate limiting, perlindungan CSRF yang sesuai, validasi file berdasarkan isi/MIME sebenarnya, pemindaian file, kebijakan privasi, dan penyimpanan gambar privat.
-- Jangan masukkan data identitas sensitif.
-- "Login 15 menit terakhir" pada dashboard adalah perkiraan berdasarkan waktu login terakhir, bukan pelacakan sesi online real-time.
-- Fitur permintaan penukaran hanya mencatat pengajuan penghargaan; tidak ada transfer uang, rekening, atau pencairan.
+
+- Aplikasi lokal/demo, belum untuk produksi publik: gunakan HTTPS, rate limiting, CSRF, validasi isi file, dan penyimpanan gambar privat.
+- Semua endpoint `/api/admin/*` dijaga `auth` + `admin`; pengguna biasa mendapat 403.
+- Foto bukti hanya dapat diakses setelah login (`/uploads/:name` di belakang `auth`).
+- Pesan chat pengguna difilter per `user_id`; pengguna tidak bisa membaca pesan pengguna lain.
+- Jangan masukkan data identitas sensitif. "Login 15 menit terakhir" adalah perkiraan dari `last_login`, bukan pelacakan sesi real-time.
+- Fitur penukaran poin hanya mencatat pengajuan penghargaan; tidak ada pencairan uang.
+
+## Antarmuka
+
+Tema Nataru dipertahankan (hijau tua, gold, cream, aksen salju) dengan ikon garis SVG inline, target sentuh minimal 44px di mobile, tanpa overflow horizontal pada 390px/768px, dan teks sekunder berkontras AA.

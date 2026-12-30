@@ -5,25 +5,38 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#092d27">
   <title>Halo Coin Indonesia</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23092d27'/%3E%3Cpath d='M16 6c.8 5.9 2.8 8 8.7 8.7-5.9.8-7.9 2.8-8.7 8.7-.8-5.9-2.8-7.9-8.7-8.7C13.2 14 15.2 11.9 16 6z' fill='%23d9b96e'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div class="snow" aria-hidden="true">✦　❄　✧　❄　✦　❄　✧　❄　✦</div>
+  <svg class="icon-sprite" aria-hidden="true" width="0" height="0" focusable="false">
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 9M19.8 6.5l-15.6 9M12 6.2 9.8 4M12 6.2 14.2 4M12 17.8 9.8 20M12 17.8l2.2 2.2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5c.6 4.4 2.1 6 6.5 6.5-4.4.5-5.9 2.1-6.5 6.5-.6-4.4-2.1-6-6.5-6.5 4.4-.5 5.9-2.1 6.5-6.5z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 5l8 6.2V19a1 1 0 0 1-1 1h-4.6v-5.6H9.6V20H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><path d="M8 6.5h12M8 12h12M8 17.5h12M4.2 6.5h.01M4.2 12h.01M4.2 17.5h.01"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3.5 6.5h17v11h-17zM3.5 7.5 12 13.6l8.5-6.1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18.2 16.2H5.8l1.5-2.1V10a4.7 4.7 0 0 1 9.4 0v4.1zM10 19.2a2.1 2.1 0 0 0 4 0"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.3M12 18.5v2.3M4.4 7.6l2 1.15M17.6 15.25l2 1.15M4.4 16.4l2-1.15M17.6 8.75l2-1.15"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3.5 7.5h15a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 7.5 5.4 5h10.4l1.2 2.5M15.6 13.2h2.2"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8.2v7.6M9.8 10.2h3.4a1.7 1.7 0 0 1 0 3.4H9.8"/></symbol>
+  </svg>
+  <div class="snow" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg></div>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-icon">✧</span><span>HALO <b>COIN</b><small>INDONESIA</small></span></a>
+    <a class="brand" href="#"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg></span><span>HALO <b>COIN</b><small>INDONESIA</small></span></a>
     <div id="topUser" class="top-user hidden"></div>
   </header>
 
   <main>
     <section id="authView" class="auth-wrap">
       <div class="hero">
-        <div class="eyebrow">✦ FESTIVE SEASON 2027 ✦</div>
+        <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> FESTIVE SEASON 2027 <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg></div>
         <h1>Awali Tahun Baru<br><em>dengan semangat baru.</em></h1>
         <p>Kumpulkan poin, selesaikan tugas, dan terhubung dengan Admin Utama dalam satu tempat.</p>
-        <div class="hero-tags"><span>✧ Poin digital</span><span>✧ Misi & tugas</span><span>✧ Ruang bantuan</span></div>
-        <div class="ornament">❄　✦　❄</div>
+        <div class="hero-tags"><span><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Poin digital</span><span><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Misi &amp; tugas</span><span><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Ruang bantuan</span></div>
+        <div class="ornament"><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg></div>
       </div>
       <div class="auth-card">
         <div class="tabs"><button class="tab active" data-tab="login">Masuk</button><button class="tab" data-tab="register">Daftar akun</button></div>
@@ -46,41 +59,50 @@
     </section>
 
     <section id="appView" class="hidden">
-      <div class="welcome-row"><div><div class="eyebrow">HALO, SELAMAT DATANG</div><h1 id="welcomeName">Pengguna</h1><p class="muted">Semoga harimu menyenangkan. Yuk, lanjutkan aktivitasmu!</p></div><div class="season-chip">❄ Nataru 2027</div></div>
+      <div class="welcome-row"><div><div class="eyebrow">HALO, SELAMAT DATANG</div><h1 id="welcomeName">Pengguna</h1><p class="muted">Semoga harimu menyenangkan. Yuk, lanjutkan aktivitasmu!</p></div><div class="season-chip"><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg> Nataru 2027</div></div>
       <div class="balance-card">
         <div><div class="balance-label">TOTAL POIN KAMU</div><div class="balance-number"><span id="coinBalance">0</span> <small>COIN</small></div><p>Nilai coin: <b id="coinRupiah">Rp0</b></p></div>
-        <div class="coin-art">✧<span>◉</span>✧</div>
+        <div class="coin-art"><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg><span><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg></span><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg></div>
       </div>
       <nav class="nav-tabs" id="mainNav">
-        <button class="nav-btn active" data-page="home">⌂ <span>Beranda</span></button>
-        <button class="nav-btn" data-page="tasks">▣ <span>Tugas</span></button>
-        <button class="nav-btn" data-page="chat">✉ <span>Chat admin</span></button>
-        <button class="nav-btn" data-page="notifications">♧ <span>Notifikasi</span></button>
-        <button class="nav-btn admin-only hidden" data-page="admin">⚙ <span>Admin</span></button>
+        <button class="nav-btn active" data-page="home"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Beranda</span></button>
+        <button class="nav-btn" data-page="pertanyaan"><svg class="icon" aria-hidden="true"><use href="#i-board"></use></svg><span>Pertanyaan</span></button>
+        <button class="nav-btn" data-page="chat"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg><span>Chat admin</span></button>
+        <button class="nav-btn" data-page="notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><span>Notifikasi</span></button>
+        <button class="nav-btn admin-only hidden" data-page="admin"><svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg><span>Admin</span></button>
       </nav>
 
       <section id="page-home" class="page">
-        <div class="section-heading"><div><div class="eyebrow">YOUR SPACE</div><h2>Ringkasan akun</h2></div><span class="pill">● Aktif</span></div>
+        <div class="section-heading"><div><div class="eyebrow">YOUR SPACE</div><h2>Ringkasan akun</h2></div><span class="pill"><span class="status-dot"></span>Aktif</span></div>
         <div class="grid-2">
           <article class="panel"><h3>Profil pengguna</h3><div class="profile-line"><div class="avatar" id="avatarLetter">H</div><div><b id="profileName">Nama</b><small id="profileEmail">email</small><small class="user-code" id="profileCode">HC-000000</small></div></div></article>
-          <article class="panel"><h3>Aktivitas cepat</h3><div class="quick-actions"><button class="quick" data-go="tasks">＋ Kirim bukti tugas</button><button class="quick" data-go="chat">✉ Hubungi admin</button><button class="quick" data-go="redeem">◇ Ajukan pengajuan</button></div></article>
+          <article class="panel"><h3>Aktivitas cepat</h3><div class="quick-actions"><button class="quick" data-go="pertanyaan"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Kirim bukti tugas</button><button class="quick" data-go="chat"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Hubungi admin</button><button class="quick" data-go="redeem"><svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg> Ajukan pengajuan</button></div></article>
         </div>
-        <div class="grid-2 lower-grid"><article class="panel"><h3>Riwayat poin</h3><div id="transactions" class="empty">Belum ada perubahan poin.</div></article><article class="panel"><h3>Tugas terakhir</h3><div id="recentSubmissions" class="empty">Belum ada tugas.</div></article></div>
+        <article class="panel profile-form-panel"><h3>Profil dan data pribadi</h3><form id="profileForm" class="profile-form">
+          <label>Nama lengkap<input name="full_name" maxlength="120" placeholder="Nama asli Anda"></label>
+          <label>Umur<input name="age" type="number" min="1" max="120" placeholder="Umur"></label>
+          <label>Nama bank / E-Wallet<input name="bank_name" maxlength="80" placeholder="Contoh: BCA, GoPay"></label>
+          <label>Nomor rekening / no walet<input name="bank_number" maxlength="64" placeholder="Akun dompet Anda"></label>
+          <label>Foto profil (JPG/PNG/WEBP, maks. 4 MB)<input type="file" name="avatar" id="avatarInput" accept="image/jpeg,image/png,image/webp"></label>
+          <button class="btn primary">Simpan profil</button>
+        </form></article>
+        <div class="grid-2 lower-grid"><article class="panel"><h3>Riwayat poin</h3><div id="transactions" class="empty">Belum ada perubahan poin.</div></article><article class="panel"><h3>Tugas terakhir</h3><div id="recentSubmissions" class="empty">Belum ada tugas.</div></article><article class="panel"><h3>Tugas Terkini</h3><div id="liveTasks" class="empty">Belum ada tugas.</div></article></div>
         <article class="panel redemption-panel" id="redeemPanel"><div><div class="eyebrow">PERMINTAAN PENGAJUAN</div><h3>Permintaan penukaran poin</h3><p class="muted">Kirim permintaan untuk dicatat dan ditinjau admin. Tidak ada pencairan atau pembayaran uang sungguhan.</p></div><form id="redeemForm" class="redeem-form"><label>Jumlah poin<input type="number" name="coins" min="1" required placeholder="Contoh: 100"></label><label>Catatan (opsional)<input name="note" maxlength="300" placeholder="Tulis pesan untuk admin"></label><button class="btn secondary">Kirim permintaan</button></form></article>
       </section>
 
-      <section id="page-tasks" class="page hidden">
-        <div id="taskList" class="panel" style="margin-bottom:14px"><p class="muted">Memuat tugas...</p></div>
+      <section id="page-pertanyaan" class="page hidden">
+        <div id="taskList" class="task-list" style="margin-bottom:14px"><p class="muted">Daftar tugas terbuka akan ditampilkan di bawah ini—tugas yang dibuat Admin Utama langsung terlihat di sini.</p></div>
         <div class="section-heading"><div><div class="eyebrow">MISSION BOARD</div><h2>Kirim bukti tugas</h2><p class="muted">Unggah foto hasil pengerjaan (pilih tugas jika ada).</p></div></div>
         <div class="grid-2">
-          <form id="taskForm" class="panel task-form"><label>Judul tugas<input name="title" required minlength="3" maxlength="100" placeholder="Contoh: Tugas desain poster"></label><label>Deskripsi<textarea name="description" required minlength="5" maxlength="1000" rows="4" placeholder="Jelaskan tugas yang sudah dikerjakan..."></textarea></label><label>Tugas terkait<select name="taskId" id="taskIdSelect"><option value="">Tanpa tugas tertaut</option></select></label><label>Foto bukti (JPG/PNG/WEBP, maks. 4 MB)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn primary">Kirim bukti tugas →</button></form>
+          <form id="taskForm" class="panel task-form"><label>Judul tugas<input name="title" required minlength="3" maxlength="100" placeholder="Contoh: Tugas desain poster"></label><label>Deskripsi<textarea name="description" required minlength="5" maxlength="1000" rows="4" placeholder="Jelaskan tugas yang sudah dikerjakan..."></textarea></label><label>Tugas yang dikerjakan<select id="taskIdSelect" name="taskId"><option value="">Tanpa tugas tertaut (kirim bukti umum)</option></select></label>
+            <p class="muted" id="taskFormHint">Belum ada tugas yang kamu ambil. Tekan "Ambil tugas ini" pada daftar soal di atas terlebih dahulu.</p><label>Foto bukti (JPG/PNG/WEBP, maks. 4 MB)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn primary">Kirim bukti tugas →</button></form>
           <article class="panel"><h3>Status pengumpulan</h3><div id="mySubmissions" class="empty">Belum ada pengumpulan tugas.</div></article>
         </div>
       </section>
 
       <section id="page-chat" class="page hidden">
         <div class="section-heading"><div><div class="eyebrow">HELP CENTER</div><h2>Terhubung dengan admin</h2><p class="muted">Kirim pesan kepada Admin Utama.</p></div><span class="pill">Admin Utama</span></div>
-        <div class="panel chat-panel"><div id="chatMessages" class="chat-messages"><div class="empty">Belum ada percakapan. Mulai dengan mengirim pesan.</div></div><form id="chatForm" class="chat-compose"><input name="body" maxlength="1000" required placeholder="Tulis pesan..." autocomplete="off"><button class="btn primary">Kirim</button></form></div>
+        <div class="panel chat-panel"><p id="chatAdminNote" class="muted hidden">Admin Utama membalas pesan pengguna melalui dashboard Admin.</p><div id="chatMessages" class="chat-messages"><div class="empty">Belum ada percakapan. Mulai dengan mengirim pesan.</div></div><form id="chatForm" class="chat-compose"><input name="body" maxlength="1000" required placeholder="Tulis pesan..." autocomplete="off"><button class="btn primary">Kirim</button></form></div>
       </section>
 
       <section id="page-notifications" class="page hidden">
@@ -90,7 +112,17 @@
       <section id="page-admin" class="page hidden">
         <div class="section-heading"><div><div class="eyebrow">CONTROL CENTER</div><h2>Dashboard Admin Utama</h2><p class="muted">Kelola akun, poin, tugas, dan pesan.</p></div><span class="pill admin-pill">ADMIN</span></div>
         <div id="adminStats" class="stats-grid"></div>
-        <div id="adminTasksList" class="panel" style="margin-bottom:14px"><h3>Daftar tugas</h3></div>
+        <div id="adminTasksList" class="panel" style="margin-bottom:14px">
+          <h3>Daftar tugas</h3>
+          <form id="adminTaskForm" class="admin-form">
+            <label>Judul tugas<input name="title" maxlength="150" required placeholder="Contoh: Poster Natal 2027"></label>
+            <label>Deskripsi tugas<textarea name="description" maxlength="1000" required placeholder="Jelaskan tugas..."></textarea></label>
+            <label>Reward coin<input name="reward" type="number" min="1" value="5" required></label>
+            <label>Status publikasi<select name="status"><option value="published">Publikasikan (langsung tampil ke User)</option><option value="draft">Draft (sembunyikan dari User)</option></select></label>
+            <button class="btn primary">Buat tugas</button>
+          </form>
+          <div id="adminTaskListBody" class="admin-list">Memuat daftar tugas…</div>
+        </div>
         <div class="admin-layout">
           <article class="panel"><div class="panel-title"><h3>Daftar pengguna</h3><input id="userSearch" class="search" placeholder="Cari nama, email, atau ID..."></div><div id="userList" class="table-wrap">Memuat pengguna...</div></article>
           <article class="panel"><h3>Kelola poin pengguna</h3><form id="coinForm" class="admin-form"><label>ID pengguna<input name="userId" type="number" min="1" required placeholder="ID database pengguna"></label><label>Jumlah poin (+ tambah / − kurangi)<input name="amount" type="number" required placeholder="Contoh: 100 atau -50"></label><label>Catatan<input name="note" maxlength="200" placeholder="Alasan perubahan poin"></label><button class="btn primary">Simpan perubahan poin</button></form><p class="hint">Setiap perubahan dicatat dalam riwayat beserta ID admin.</p></article>

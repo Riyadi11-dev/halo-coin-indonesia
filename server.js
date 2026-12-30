@@ -28,6 +28,11 @@ fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec("PRAGMA journal_mode = WAL");
 db.exec("PRAGMA foreign_keys = ON");
+try { db.exec("ALTER TABLE users ADD COLUMN full_name TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN avatar_filename TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN age INTEGER"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN bank_name TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN bank_number TEXT"); } catch (e) {}
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -66,7 +71,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   description TEXT NOT NULL,
   reward INTEGER NOT NULL DEFAULT 5,
   created_by INTEGER REFERENCES users(id),
-  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed'))
+  status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','closed')),
+  taken_by INTEGER REFERENCES users(id),
+  taken_at TEXT
 );
 CREATE TABLE IF NOT EXISTS notifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -93,7 +100,57 @@ CREATE TABLE IF NOT EXISTS redemption_requests (
 );
 `);
 
-try { db.exec("ALTER TABLE submissions ADD COLUMN task_id INTEGER REFERENCES tasks(id)"); } catch(e) {}
+try { db.exec(`
+CREATE TABLE IF NOT EXISTS task_claims (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ task_id INTEGER NOT NULL REFERENCES tasks(id),
+ user_id INTEGER NOT NULL REFERENCES users(id),
+ status TEXT NOT NULL DEFAULT 'claimed',
+ claimed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ completed_at TEXT,
+ UNIQUE(task_id, user_id)
+)`);} catch(e){}
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_task_claims_task ON task_claims(task_id)"); } catch(e){}
+try { db.exec("ALTER TABLE submissions ADD COLUMN claim_id INTEGER REFERENCES task_claims(id)"); } catch(e){}
+
+function migrateTaskStatuses() {
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='tasks'").get();
+  if (!row || !row.sql || !row.sql.includes("'open'")) return;
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    db.exec(`CREATE TABLE tasks_migrated (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      reward INTEGER NOT NULL DEFAULT 5,
+      created_by INTEGER REFERENCES users(id),
+      status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','closed')),
+      taken_by INTEGER REFERENCES users(id),
+      taken_at TEXT
+    )`);
+    db.exec(`INSERT INTO tasks_migrated (id,title,description,reward,created_by,status,taken_by,taken_at)
+      SELECT id,title,description,reward,created_by,
+        CASE status WHEN 'open' THEN 'published' WHEN 'closed' THEN 'closed' ELSE 'draft' END,
+        taken_by,taken_at FROM tasks`);
+    db.exec("DROP TABLE tasks");
+    db.exec("ALTER TABLE tasks_migrated RENAME TO tasks");
+    db.exec("COMMIT");
+    console.log("Migrasi status tugas selesai: open -> published.");
+  } catch (e) {
+    try { db.exec("ROLLBACK"); } catch (rollbackErr) {}
+    throw e;
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
+  }
+}
+migrateTaskStatuses();
+
+function tx(fn) {
+  db.exec("BEGIN IMMEDIATE");
+  try { const result = fn(); db.exec("COMMIT"); return result; }
+  catch (e) { try { db.exec("ROLLBACK"); } catch (rollbackErr) {} throw e; }
+}
 
 const countAdmin = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role='admin'").get().n;
 if (countAdmin === 0) {
@@ -203,10 +260,16 @@ function admin(req, res, next) {
 }
 function safeUser(u) {
   return {
-    id: u.id, userCode: u.user_code, name: u.name, email: u.email,
-    role: u.role, coins: u.coins, blocked: !!u.is_blocked,
-    createdAt: u.created_at, lastLogin: u.last_login
+    id: u.id, userCode: u.user_code, user_code: u.user_code, name: u.name, email: u.email,
+    role: u.role, coins: u.coins, blocked: !!u.is_blocked, is_blocked: u.is_blocked,
+    createdAt: u.created_at, created_at: u.created_at, lastLogin: u.last_login, last_login: u.last_login,
+    full_name: u.full_name || "", age: u.age ?? null, bank_name: u.bank_name || "",
+    bank_number: u.bank_number || "", avatar_filename: u.avatar_filename || ""
   };
+}
+
+function adminProfile(u) {
+  return safeUser(u);
 }
 function notify(userId, title, body) {
   db.prepare("INSERT INTO notifications (user_id,title,body) VALUES (?,?,?)")
@@ -258,28 +321,80 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/logout", auth, (req, res) => {
   req.session.destroy(() => res.json({ ok: true }));
 });
-app.get("/api/me", auth, (req, res) => res.json({ user: safeUser(req.user) }));
+app.get("/api/me", auth, (req, res) => {
+  res.json({ user: safeUser(req.user) });
+});
+
+app.put("/api/profile", auth, (req, res) => {
+  const limits = { full_name: 120, bank_name: 80, bank_number: 64 };
+  const fields = {};
+  for (const [key, max] of Object.entries(limits)) {
+    if (req.body[key] !== undefined) fields[key] = String(req.body[key]).trim().slice(0, max);
+  }
+  if (req.body.age !== undefined && req.body.age !== "") {
+    const age = Number(req.body.age);
+    if (!Number.isInteger(age) || age < 1 || age > 120) return res.status(400).json({ error: "Umur harus antara 1 dan 120." });
+    fields.age = age;
+  } else if (req.body.age === "") {
+    fields.age = null;
+  }
+  const keys = Object.keys(fields);
+  if (keys.length) {
+    db.prepare(`UPDATE users SET ${keys.map((k) => `${k}=?`).join(", ")} WHERE id=?`).run(...keys.map((k) => fields[k]), req.user.id);
+  }
+  const user = db.prepare("SELECT * FROM users WHERE id=?").get(req.user.id);
+  res.json({ ok: true, user: safeUser(user) });
+});
+
+app.post("/api/profile/avatar", auth, upload.single("image"), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "Pilih file avatar." });
+  db.prepare("UPDATE users SET avatar_filename=? WHERE id=?").run(req.file.filename, req.user.id);
+  const user = db.prepare("SELECT * FROM users WHERE id=?").get(req.user.id);
+  res.json({ ok: true, user: safeUser(user) });
+});
 
 app.get("/api/dashboard", auth, (req, res) => {
   const transactions = db.prepare("SELECT amount,note,created_at FROM ledger WHERE user_id=? ORDER BY id DESC LIMIT 8").all(req.user.id);
   const notifications = db.prepare("SELECT * FROM notifications WHERE user_id=? OR user_id IS NULL ORDER BY id DESC LIMIT 10").all(req.user.id);
-  const submissions = db.prepare("SELECT id,title,status,created_at FROM submissions WHERE user_id=? ORDER BY id DESC LIMIT 8").all(req.user.id);
+  const submissions = db.prepare(`SELECT s.id, s.title, s.status, s.admin_note, s.created_at, t.title AS task_title
+    FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id WHERE s.user_id=? ORDER BY s.id DESC LIMIT 8`).all(req.user.id);
   res.json({ user: safeUser(req.user), transactions, notifications, submissions });
 });
 
 app.post("/api/submissions", auth, upload.single("image"), (req, res) => {
+  const cleanup = () => { try { fs.unlinkSync(req.file.path); } catch (e) {} };
   if (!req.file) return res.status(400).json({ error: "Pilih foto bukti tugas." });
   const title = String(req.body.title || "").trim();
   const description = String(req.body.description || "").trim();
   if (title.length < 3 || title.length > 100 || description.length < 5 || description.length > 1000) {
-    fs.unlinkSync(req.file.path);
+    cleanup();
     return res.status(400).json({ error: "Judul atau deskripsi tugas tidak sesuai." });
   }
-const taskId = req.body.taskId ? Number(req.body.taskId) : null;
-  db.prepare("INSERT INTO submissions (user_id,title,description,image_name,task_id) VALUES (?,?,?,?,?)")
-    .run(req.user.id, title, description, req.file.filename, taskId);
-  notify(null, "Bukti tugas baru", `${req.user.name} mengirim bukti tugas untuk diperiksa.`);
-  notify(req.user.id, "Tugas terkirim", "Bukti tugas kamu sudah diterima dan menunggu pemeriksaan admin.");
+  const tid = Number(req.body.taskId) || null;
+  let claim = null;
+  if (tid) {
+    const task = db.prepare("SELECT * FROM tasks WHERE id=?").get(tid);
+    if (!task) { cleanup(); return res.status(404).json({ error: "Tugas tidak ditemukan." }); }
+    if (task.status !== "published") { cleanup(); return res.status(400).json({ error: "Tugas belum dipublikasikan atau sudah ditutup." }); }
+    claim = db.prepare("SELECT * FROM task_claims WHERE task_id=? AND user_id=? ORDER BY id DESC LIMIT 1").get(tid, req.user.id);
+    if (!claim || claim.status === "rejected") {
+      cleanup();
+      return res.status(400).json({ error: "Ambil tugas ini terlebih dahulu sebelum mengirim jawaban." });
+    }
+    if (claim.status !== "claimed") {
+      cleanup();
+      return res.status(409).json({ error: "Jawaban untuk tugas ini sudah kamu kirim." });
+    }
+    const active = db.prepare("SELECT 1 FROM submissions WHERE task_id=? AND user_id=? AND status IN ('pending','approved')").get(tid, req.user.id);
+    if (active) { cleanup(); return res.status(409).json({ error: "Anda sudah mengumpulkan tugas ini." }); }
+  }
+  tx(() => {
+    db.prepare("INSERT INTO submissions (user_id,title,description,image_name,task_id,claim_id) VALUES (?,?,?,?,?,?)")
+      .run(req.user.id, title, description, req.file.filename, tid, claim ? claim.id : null);
+    if (claim) db.prepare("UPDATE task_claims SET status='completed', completed_at=CURRENT_TIMESTAMP WHERE id=?").run(claim.id);
+    notify(null, "Bukti tugas baru", `${req.user.name} mengirim bukti tugas untuk diperiksa.`);
+    notify(req.user.id, "Tugas terkirim", "Bukti tugas kamu sudah diterima dan menunggu pemeriksaan admin.");
+  });
   res.json({ ok: true, message: "Bukti tugas berhasil dikirim." });
 });
 
@@ -299,12 +414,15 @@ app.post("/api/notifications/:id/read", auth, (req, res) => {
     .run(Number(req.params.id), req.user.id);
   res.json({ ok: true });
 });
-
 app.get("/api/messages", auth, (req, res) => {
-  const rows = db.prepare("SELECT id,sender_role,body,created_at FROM messages WHERE user_id=? ORDER BY id ASC LIMIT 200").all(req.user.id);
+  const rows = req.user.role === "admin"
+    ? db.prepare(`SELECT m.*, u.name AS user_name, u.user_code FROM messages m JOIN users u ON u.id=m.user_id ORDER BY m.id ASC LIMIT 200`).all()
+    : db.prepare(`SELECT m.*, u.name AS user_name, u.user_code FROM messages m JOIN users u ON u.id=m.user_id WHERE m.user_id=? ORDER BY m.id ASC LIMIT 200`).all(req.user.id);
   res.json({ messages: rows });
 });
+
 app.post("/api/messages", auth, (req, res) => {
+  if (req.user.role === "admin") return res.status(400).json({ error: "Admin Utama membalas pesan melalui panel Admin." });
   const body = String(req.body.body || "").trim();
   if (body.length < 1 || body.length > 1000) return res.status(400).json({ error: "Pesan maksimal 1.000 karakter." });
   db.prepare("INSERT INTO messages (user_id,sender_role,body) VALUES (?, 'user', ?)").run(req.user.id, body);
@@ -326,42 +444,68 @@ app.post("/api/redemptions", auth, (req, res) => {
 
 // Endpoints untuk tugas tugas (open tasks)
 app.get("/api/tasks", auth, (req, res) => {
-  const rows = db.prepare(`SELECT t.*, COALESCE((SELECT COUNT(*) FROM submissions WHERE task_id=t.id AND user_id=?),0) AS my_submissions FROM tasks t WHERE t.status='open' ORDER BY t.id DESC`).all(req.user.id);
+  const rows = db.prepare(`SELECT t.id, t.title, t.description, t.reward, t.status, t.created_by,
+    COALESCE((SELECT COUNT(*) FROM submissions s WHERE s.task_id=t.id AND s.user_id=?),0) AS my_submissions,
+    (SELECT json_group_array(json_object('user_id',u.id,'name',u.name,'claimed_at',tc.claimed_at,'status',tc.status))
+      FROM task_claims tc JOIN users u ON u.id=tc.user_id WHERE tc.task_id=t.id AND tc.status <> 'rejected') AS claimers,
+    COALESCE((SELECT tc2.status FROM task_claims tc2 WHERE tc2.task_id=t.id AND tc2.user_id=?),'') AS my_claim_status
+    FROM tasks t WHERE t.status='published' ORDER BY t.id DESC`).all(req.user.id, req.user.id);
   res.json({ tasks: rows });
-});
-app.post("/api/tasks/:id/submit", auth, upload.single("image"), (req, res) => {
-  const task = db.prepare("SELECT * FROM tasks WHERE id=? AND status='open'").get(Number(req.params.id));
-  if (!task) return res.status(404).json({ error: "Tugas tidak ditemukan atau sudah ditutup." });
-  const title = String(req.body.title || "").trim();
-  const description = String(req.body.description || "").trim();
-  if (!req.file) return res.status(400).json({ error: "Pilih foto bukti tugas." });
-  if (title.length < 3 || title.length > 100 || description.length < 5 || description.length > 1000) {
-    fs.unlinkSync(req.file.path);
-    return res.status(400).json({ error: "Judul atau deskripsi tugas tidak sesuai." });
-  }
-  const dup = db.prepare("SELECT 1 FROM submissions WHERE task_id=? AND user_id=?").get(task.id, req.user.id);
-  if (dup) return res.status(409).json({ error: "Anda sudah mengumpulkan tugas ini." });
-  db.prepare("INSERT INTO submissions (user_id,title,description,image_name,task_id) VALUES (?,?,?,?,?)")
-    .run(req.user.id, title, description, req.file.filename, task.id);
-  notify(null, "Bukti tugas baru", `${req.user.name} mengirim bukti tugas untuk tugas "${task.title}".`);
-  notify(req.user.id, "Tugas terkirim", `Bukti tugas tugas "${task.title}" sudah diterima dan menunggu pemeriksaan admin.`);
-  res.json({ ok: true, message: `Bukti tugas berhasil dikirim untuk tugas "${task.title}".` });
 });
 
-// Admin task creation
+app.post("/api/tasks/:id/claim", auth, (req, res) => {
+  const tid = Number(req.params.id);
+  const task = db.prepare("SELECT * FROM tasks WHERE id=?").get(tid);
+  if (!task) return res.status(404).json({ error: "Tugas tidak ditemukan." });
+  if (task.status !== "published") return res.status(400).json({ error: "Tugas belum dipublikasikan atau sudah ditutup." });
+  const existing = db.prepare("SELECT id,status FROM task_claims WHERE task_id=? AND user_id=?").get(tid, req.user.id);
+  if (existing && existing.status !== "rejected") {
+    const info = { claimed: "sedang kamu kerjakan", completed: "menunggu pemeriksaan admin", approved: "sudah selesai" }[existing.status] || existing.status;
+    return res.status(409).json({ error: `Tugas ini ${info}.` });
+  }
+  if (existing) db.prepare("UPDATE task_claims SET status='claimed', claimed_at=CURRENT_TIMESTAMP, completed_at=NULL WHERE id=?").run(existing.id);
+  else db.prepare("INSERT INTO task_claims (task_id,user_id,status) VALUES (?,?,'claimed')").run(tid, req.user.id);
+  res.status(201).json({ ok: true, task_id: tid, claimer: req.user.name || null });
+});
+
 app.get("/api/admin/tasks", auth, admin, (_req, res) => {
-  const rows = db.prepare("SELECT t.*,u.name AS creator_name FROM tasks t LEFT JOIN users u ON u.id=t.created_by ORDER BY t.id DESC").all();
+  const rows = db.prepare(`SELECT t.*, u.name AS creator_name,
+      (SELECT COUNT(*) FROM task_claims tc WHERE tc.task_id=t.id AND tc.status <> 'rejected') AS claimers_count,
+      (SELECT COUNT(*) FROM submissions s WHERE s.task_id=t.id) AS answers_count
+    FROM tasks t LEFT JOIN users u ON u.id=t.created_by ORDER BY t.id DESC`).all();
   res.json({ tasks: rows });
 });
+
 app.post("/api/admin/tasks", auth, admin, (req, res) => {
   const title = String(req.body.title || "").trim();
   const description = String(req.body.description || "").trim();
   const reward = Number.isSafeInteger(Number(req.body.reward)) ? Number(req.body.reward) : 5;
+  const status = req.body.status === "draft" ? "draft" : "published";
   if (title.length < 3 || title.length > 100) return res.status(400).json({ error: "Judul tugas harus 3–100 karakter." });
   if (description.length < 5 || description.length > 1000) return res.status(400).json({ error: "Deskripsi tugas harus 5–1000 karakter." });
   if (reward < 1 || reward > 1000000) return res.status(400).json({ error: "Reward poin tidak valid." });
-  const r = db.prepare("INSERT INTO tasks (title, description, reward, created_by) VALUES (?, ?, ?, ?)").run(title, description, reward, req.user.id);
-  res.json({ ok: true, task: { id: r.lastInsertRowid, title, description, reward } });
+  const r = db.prepare("INSERT INTO tasks (title, description, reward, created_by, status) VALUES (?, ?, ?, ?, ?)").run(title, description, reward, req.user.id, status);
+  if (status === "published") notify(null, "Tugas baru dari Admin Utama", `${title} — Reward ${reward} coin. Buka menu Pertanyaan untuk mengerjakannya.`);
+  res.status(201).json({ ok: true, task: { id: Number(r.lastInsertRowid), title, description, reward, status } });
+});
+
+app.put("/api/admin/tasks/:id", auth, admin, (req, res) => {
+  const tid = Number(req.params.id);
+  const cur = db.prepare("SELECT * FROM tasks WHERE id=?").get(tid);
+  if (!cur) return res.status(404).json({ error: "Tugas tidak ditemukan." });
+  const title = req.body.title !== undefined ? String(req.body.title).trim() : cur.title;
+  const description = req.body.description !== undefined ? String(req.body.description).trim() : cur.description;
+  const reward = req.body.reward !== undefined ? Number(req.body.reward) : cur.reward;
+  const status = req.body.status !== undefined ? String(req.body.status) : cur.status;
+  if (title.length < 3 || title.length > 100) return res.status(400).json({ error: "Judul tugas harus 3–100 karakter." });
+  if (description.length < 5 || description.length > 1000) return res.status(400).json({ error: "Deskripsi tugas harus 5–1000 karakter." });
+  if (!Number.isSafeInteger(reward) || reward < 1 || reward > 1000000) return res.status(400).json({ error: "Reward poin tidak valid." });
+  if (!["draft", "published", "closed"].includes(status)) return res.status(400).json({ error: "Status tugas tidak valid." });
+  db.prepare("UPDATE tasks SET title=?, description=?, reward=?, status=? WHERE id=?").run(title, description, reward, status, tid);
+  if (status === "published" && cur.status !== "published") {
+    notify(null, "Tugas baru dari Admin Utama", `${title} — Reward ${reward} coin. Buka menu Pertanyaan untuk mengerjakannya.`);
+  }
+  res.json({ ok: true, task: { id: tid, title, description, reward, status } });
 });
 
 // Admin endpoints
@@ -376,7 +520,7 @@ app.get("/api/admin/overview", auth, admin, (_req, res) => {
 app.get("/api/admin/users", auth, admin, (req, res) => {
   const q = `%${String(req.query.q || "").slice(0, 80)}%`;
   const rows = db.prepare(`SELECT * FROM users WHERE role='user' AND (name LIKE ? OR email LIKE ? OR user_code LIKE ?) ORDER BY id DESC LIMIT 200`).all(q,q,q);
-  res.json({ users: rows.map(safeUser) });
+  res.json({ users: rows.map(adminProfile) });
 });
 app.post("/api/admin/users/:id/coins", auth, admin, (req, res) => {
   const userId = Number(req.params.id);
@@ -406,34 +550,54 @@ app.post("/api/admin/users/:id/block", auth, admin, (req, res) => {
     blocked ? "Akses akun kamu dibatasi oleh Admin Utama." : "Akun kamu sudah dapat digunakan kembali.");
   res.json({ ok: true });
 });
+
 app.get("/api/admin/submissions", auth, admin, (_req, res) => {
-  const rows = db.prepare(`SELECT s.*,u.name,u.user_code FROM submissions s JOIN users u ON u.id=s.user_id ORDER BY s.id DESC LIMIT 100`).all();
+  const rows = db.prepare(`SELECT s.*, u.name AS user_name, u.user_code, t.title AS task_title,
+      tc.status AS claim_status, cu.name AS claimer_name
+    FROM submissions s
+    JOIN users u ON u.id=s.user_id
+    LEFT JOIN tasks t ON t.id=s.task_id
+    LEFT JOIN task_claims tc ON tc.id=s.claim_id
+    LEFT JOIN users cu ON cu.id=tc.user_id
+    ORDER BY s.id DESC LIMIT 100`).all();
   res.json({ submissions: rows });
 });
+
 app.post("/api/admin/submissions/:id/review", auth, admin, (req, res) => {
   const id = Number(req.params.id);
   const status = req.body.status;
   const note = String(req.body.note || "").trim().slice(0, 300);
-  if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Status tidak valid." });
+  if (!["approved", "rejected"].includes(status)) return res.status(400).json({ error: "Status tidak valid." });
   const item = db.prepare("SELECT * FROM submissions WHERE id=?").get(id);
-  if (!item) return res.status(404).json({ error: "Tugas tidak ditemukan." });
-  if (item.status !== "pending") return res.status(409).json({ error: "Tugas sudah diperiksa." });
+  if (!item) return res.status(404).json({ error: "Pengumpulan tugas tidak ditemukan." });
+  if (item.status !== "pending") return res.status(409).json({ error: "Pengumpulan tugas sudah diperiksa." });
   let taskReward = null;
-  if (status === "approved" && item.task_id) {
-    const task = db.prepare("SELECT * FROM tasks WHERE id=?").get(item.task_id);
-    if (task) {
+  let taskTitle = "";
+  tx(() => {
+    const task = item.task_id ? db.prepare("SELECT * FROM tasks WHERE id=?").get(item.task_id) : null;
+    if (status === "approved" && task) {
       db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(task.reward, item.user_id);
       db.prepare("INSERT INTO ledger (user_id, admin_id, amount, note) VALUES (?, ?, ?, ?)")
         .run(item.user_id, req.user.id, task.reward, "Reward penyelesaian tugas: " + task.title);
-      notify(item.user_id, "Reward tugas terima", `Tugas "${task.title}" disetujui. Kamu menerima +${task.reward} coin.`);
       taskReward = task.reward;
+      taskTitle = task.title;
     }
+    if (item.claim_id) {
+      db.prepare("UPDATE task_claims SET status=? WHERE id=?").run(status === "approved" ? "approved" : "rejected", item.claim_id);
+    }
+    db.prepare("UPDATE submissions SET status = ?, admin_note = ? WHERE id = ?").run(status, note, id);
+  });
+  if (status === "approved") {
+    const body = taskReward
+      ? `Tugas "${taskTitle}" disetujui. Kamu menerima +${taskReward} coin.${note ? " Catatan admin: " + note : ""}`
+      : (note || "Admin menyetujui bukti tugas kamu.");
+    notify(item.user_id, "Tugas disetujui", body);
+  } else {
+    notify(item.user_id, "Tugas perlu diperbaiki", note || "Admin menolak bukti tugas kamu. Ambil ulang tugas ini untuk mengirim ulang jawaban.");
   }
-  const plainNote = note || (status === "approved" ? "Admin menyetujui bukti tugas kamu." : "Admin menolak bukti tugas kamu.");
-  db.prepare("UPDATE submissions SET status = ?, admin_note = ? WHERE id = ?").run(status, note || "", id);
-  if (!taskReward) notify(item.user_id, status === "approved" ? "Tugas disetujui" : "Tugas perlu diperbaiki", plainNote);
   res.json({ ok: true, reward: taskReward });
 });
+
 app.get("/api/admin/messages", auth, admin, (_req, res) => {
   const rows = db.prepare(`SELECT m.*,u.name,u.user_code FROM messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 200`).all();
   res.json({ messages: rows });
@@ -448,6 +612,42 @@ app.post("/api/admin/messages/:userId", auth, admin, (req, res) => {
   notify(userId, "Pesan dari Admin Utama", body);
   res.json({ ok: true });
 });
+
+app.delete("/api/admin/messages/:id", auth, admin, (req, res) => {
+  const r = db.prepare("DELETE FROM messages WHERE id = ?").run(Number(req.params.id));
+  if (!r.changes) return res.status(404).json({ error: "Pesan tidak ditemukan." });
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/tasks/:id", auth, admin, (req, res) => {
+  const tid = Number(req.params.id);
+  if (!db.prepare("SELECT id FROM tasks WHERE id = ?").get(tid)) return res.status(404).json({ error: "Tugas tidak ditemukan." });
+  tx(() => {
+    db.prepare("DELETE FROM submissions WHERE task_id = ?").run(tid);
+    db.prepare("DELETE FROM task_claims WHERE task_id = ?").run(tid);
+    db.prepare("DELETE FROM tasks WHERE id = ?").run(tid);
+  });
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/submissions/:id", auth, admin, (req, res) => {
+  const id = Number(req.params.id);
+  const row = db.prepare("SELECT * FROM submissions WHERE id = ?").get(id);
+  if (!row) return res.status(404).json({ error: "Pengumpulan tugas tidak ditemukan." });
+  tx(() => {
+    if (row.claim_id) db.prepare("UPDATE task_claims SET status='claimed', completed_at=NULL WHERE id=?").run(row.claim_id);
+    db.prepare("DELETE FROM submissions WHERE id = ?").run(id);
+  });
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/tasks/:taskId/submissions", auth, admin, (req, res) => {
+  const tid = Number(req.params.taskId);
+  if (!db.prepare("SELECT id FROM tasks WHERE id = ?").get(tid)) return res.status(404).json({ error: "Tugas tidak ditemukan." });
+  const r = db.prepare("DELETE FROM submissions WHERE task_id = ?").run(tid);
+  res.json({ deletedSubmissions: r.changes });
+});
+
 app.get("/api/admin/redemptions", auth, admin, (_req, res) => {
   const rows = db.prepare(`SELECT r.*,u.name,u.user_code FROM redemption_requests r JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 100`).all();
   res.json({ requests: rows });
@@ -471,6 +671,7 @@ app.post("/api/admin/notify", auth, admin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.use("/api", (_req, res) => res.status(404).json({ error: "Endpoint tidak ditemukan." }));
 app.use(express.static(path.join(ROOT, "public")));
 app.get("*", (_req, res) => res.sendFile(path.join(ROOT, "public", "index.html")));
 app.use((err, _req, res, _next) => {
