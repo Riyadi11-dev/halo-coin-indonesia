@@ -1,6 +1,6 @@
 # Halo Coin Indonesia
 
-Web app responsif untuk demonstrasi/tugas. Poin adalah **simulasi**, bukan uang dan tidak dapat dicairkan atau ditukar dengan pembayaran nyata.
+Web app responsif untuk demonstrasi/tugas. Poin adalah pengganti nilai, bukan uang dan tidak dapat dicairkan atau ditukar dengan pembayaran nyata.
 
 ## Fitur
 - Registrasi dan login pengguna, User ID unik.
@@ -9,7 +9,7 @@ Web app responsif untuk demonstrasi/tugas. Poin adalah **simulasi**, bukan uang 
 - Chat pengguna dengan Admin Utama.
 - Notifikasi pengguna dan admin.
 - Dashboard admin: daftar/cari pengguna, add/remove poin, blokir/buka blokir akun.
-- Pemeriksaan tugas dan permintaan poin simulasi.
+- Pemeriksaan tugas dan permintaan penghargaan.
 - Database SQLite lokal.
 
 ## Menjalankan secara lokal
@@ -48,4 +48,4 @@ Nama menu dan cara membuka port berbeda tergantung setup Hermes Agent. Jika work
 - Sebelum dipublikasikan: gunakan HTTPS, secret kuat, backup database, rate limiting, perlindungan CSRF yang sesuai, validasi file berdasarkan isi/MIME sebenarnya, pemindaian file, kebijakan privasi, dan penyimpanan gambar privat.
 - Jangan masukkan data identitas sensitif.
 - "Login 15 menit terakhir" pada dashboard adalah perkiraan berdasarkan waktu login terakhir, bukan pelacakan sesi online real-time.
-- Fitur permintaan penukaran hanya mencatat permintaan simulasi; tidak ada transfer uang, rekening, atau pencairan.
+- Fitur permintaan penukaran hanya mencatat pengajuan penghargaan; tidak ada transfer uang, rekening, atau pencairan.

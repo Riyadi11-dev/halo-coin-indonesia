@@ -21,7 +21,7 @@
       <div class="hero">
         <div class="eyebrow">✦ FESTIVE SEASON 2027 ✦</div>
         <h1>Awali Tahun Baru<br><em>dengan semangat baru.</em></h1>
-        <p>Kumpulkan poin simulasi, selesaikan tugas, dan terhubung dengan Admin Utama dalam satu tempat.</p>
+        <p>Kumpulkan poin, selesaikan tugas, dan terhubung dengan Admin Utama dalam satu tempat.</p>
         <div class="hero-tags"><span>✧ Poin digital</span><span>✧ Misi & tugas</span><span>✧ Ruang bantuan</span></div>
         <div class="ornament">❄　✦　❄</div>
       </div>
@@ -48,7 +48,7 @@
     <section id="appView" class="hidden">
       <div class="welcome-row"><div><div class="eyebrow">HALO, SELAMAT DATANG</div><h1 id="welcomeName">Pengguna</h1><p class="muted">Semoga harimu menyenangkan. Yuk, lanjutkan aktivitasmu!</p></div><div class="season-chip">❄ Nataru 2027</div></div>
       <div class="balance-card">
-        <div><div class="balance-label">TOTAL POIN KAMU</div><div class="balance-number"><span id="coinBalance">0</span> <small>COIN</small></div><p>Nilai simulasi: <b id="coinRupiah">Rp0</b></p></div>
+        <div><div class="balance-label">TOTAL POIN KAMU</div><div class="balance-number"><span id="coinBalance">0</span> <small>COIN</small></div><p>Nilai coin: <b id="coinRupiah">Rp0</b></p></div>
         <div class="coin-art">✧<span>◉</span>✧</div>
       </div>
       <nav class="nav-tabs" id="mainNav">
@@ -63,10 +63,10 @@
         <div class="section-heading"><div><div class="eyebrow">YOUR SPACE</div><h2>Ringkasan akun</h2></div><span class="pill">● Aktif</span></div>
         <div class="grid-2">
           <article class="panel"><h3>Profil pengguna</h3><div class="profile-line"><div class="avatar" id="avatarLetter">H</div><div><b id="profileName">Nama</b><small id="profileEmail">email</small><small class="user-code" id="profileCode">HC-000000</small></div></div></article>
-          <article class="panel"><h3>Aktivitas cepat</h3><div class="quick-actions"><button class="quick" data-go="tasks">＋ Kirim bukti tugas</button><button class="quick" data-go="chat">✉ Hubungi admin</button><button class="quick" data-go="redeem">◇ Ajukan permintaan simulasi</button></div></article>
+          <article class="panel"><h3>Aktivitas cepat</h3><div class="quick-actions"><button class="quick" data-go="tasks">＋ Kirim bukti tugas</button><button class="quick" data-go="chat">✉ Hubungi admin</button><button class="quick" data-go="redeem">◇ Ajukan pengajuan</button></div></article>
         </div>
         <div class="grid-2 lower-grid"><article class="panel"><h3>Riwayat poin</h3><div id="transactions" class="empty">Belum ada perubahan poin.</div></article><article class="panel"><h3>Tugas terakhir</h3><div id="recentSubmissions" class="empty">Belum ada tugas.</div></article></div>
-        <article class="panel redemption-panel" id="redeemPanel"><div><div class="eyebrow">SIMULASI SAJA</div><h3>Permintaan penukaran poin</h3><p class="muted">Kirim permintaan untuk dicatat dan ditinjau admin. Tidak ada pencairan atau pembayaran uang sungguhan.</p></div><form id="redeemForm" class="redeem-form"><label>Jumlah poin<input type="number" name="coins" min="1" required placeholder="Contoh: 100"></label><label>Catatan (opsional)<input name="note" maxlength="300" placeholder="Tulis pesan untuk admin"></label><button class="btn secondary">Kirim permintaan</button></form></article>
+        <article class="panel redemption-panel" id="redeemPanel"><div><div class="eyebrow">PERMINTAAN PENGAJUAN</div><h3>Permintaan penukaran poin</h3><p class="muted">Kirim permintaan untuk dicatat dan ditinjau admin. Tidak ada pencairan atau pembayaran uang sungguhan.</p></div><form id="redeemForm" class="redeem-form"><label>Jumlah poin<input type="number" name="coins" min="1" required placeholder="Contoh: 100"></label><label>Catatan (opsional)<input name="note" maxlength="300" placeholder="Tulis pesan untuk admin"></label><button class="btn secondary">Kirim permintaan</button></form></article>
       </section>
 
       <section id="page-tasks" class="page hidden">
@@ -88,7 +88,7 @@
       </section>
 
       <section id="page-admin" class="page hidden">
-        <div class="section-heading"><div><div class="eyebrow">CONTROL CENTER</div><h2>Dashboard Admin Utama</h2><p class="muted">Kelola akun, poin simulasi, tugas, dan pesan.</p></div><span class="pill admin-pill">ADMIN</span></div>
+        <div class="section-heading"><div><div class="eyebrow">CONTROL CENTER</div><h2>Dashboard Admin Utama</h2><p class="muted">Kelola akun, poin, tugas, dan pesan.</p></div><span class="pill admin-pill">ADMIN</span></div>
         <div id="adminStats" class="stats-grid"></div>
         <div id="adminTasksList" class="panel" style="margin-bottom:14px"><h3>Daftar tugas</h3></div>
         <div class="admin-layout">
@@ -100,7 +100,7 @@
           <article class="panel"><h3>Pesan masuk</h3><div id="adminMessages" class="admin-list">Memuat...</div></article>
         </div>
         <article class="panel"><h3>Kirim notifikasi ke semua pengguna</h3><form id="broadcastForm" class="broadcast-form"><input name="title" required maxlength="100" placeholder="Judul notifikasi"><input name="body" required maxlength="500" placeholder="Isi notifikasi"><button class="btn secondary">Kirim notifikasi</button></form></article>
-        <article class="panel"><h3>Permintaan poin simulasi</h3><div id="adminRedemptions" class="admin-list">Memuat...</div></article>
+        <article class="panel"><h3>Daftar pengajuan penghargaan</h3><div id="adminRedemptions" class="admin-list">Memuat...</div></article>
       </section>
     </section>
   </main>

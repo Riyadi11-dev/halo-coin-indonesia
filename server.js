@@ -105,6 +105,14 @@ if (countAdmin === 0) {
               VALUES (?,?,?,?, 'admin')`).run("HC-ADMIN-001", name, email, hash);
   console.log("Admin awal dibuat. Email:", email);
   if (!process.env.ADMIN_PASSWORD) console.log("Password awal: GantiPasswordAdmin123! (segera ubah melalui .env dan reset database demo bila perlu)");
+} else {
+  try {
+    const envPw = process.env.ADMIN_PASSWORD || "";
+    if (envPw && !bcrypt.compareSync(envPw, db.prepare("SELECT password_hash FROM users WHERE email=?").get((process.env.ADMIN_EMAIL || "admin@halocoin.local").toLowerCase()).password_hash)) {
+      db.prepare("UPDATE users SET password_hash=? WHERE email=?").run(bcrypt.hashSync(envPw, 12), (process.env.ADMIN_EMAIL || "admin@halocoin.local").toLowerCase());
+      console.log("Password Admin Utama diperbarui sesuai ADMIN_PASSWORD di .env.");
+    }
+  } catch (e) {}
 }
 
 // File-based session store (pure JS, no native addon needed)
@@ -224,7 +232,7 @@ app.post("/api/register", async (req, res) => {
     const hash = await bcrypt.hash(password, 12);
     const result = db.prepare("INSERT INTO users (user_code,name,email,password_hash) VALUES (?,?,?,?)")
       .run(code, name, email, hash);
-    notify(Number(result.lastInsertRowid), "Selamat datang!", "Akun Halo Coin berhasil dibuat. Kumpulkan poin melalui tugas simulasi.");
+    notify(Number(result.lastInsertRowid), "Selamat datang!", "Akun Halo Coin berhasil dibuat. Kumpulkan poin melalui tugas.");
     res.json({ ok: true, message: "Pendaftaran berhasil. Silakan login.", userCode: code });
   } catch (e) {
     res.status(500).json({ error: "Pendaftaran gagal." });
@@ -311,9 +319,9 @@ app.post("/api/redemptions", auth, (req, res) => {
     return res.status(400).json({ error: "Jumlah poin tidak valid atau saldo tidak cukup." });
   }
   db.prepare("INSERT INTO redemption_requests (user_id,coins,note) VALUES (?,?,?)").run(req.user.id, coins, note);
-  notify(req.user.id, "Permintaan tercatat", "Permintaan penukaran poin simulasi sudah dikirim ke admin. Tidak ada pembayaran uang sungguhan.");
-  notify(null, "Permintaan poin", `${req.user.name} mengirim permintaan penukaran poin simulasi.`);
-  res.json({ ok: true, message: "Permintaan simulasi dikirim ke admin." });
+  notify(req.user.id, "Pengajuan penukaran diterima", "Permintaan penukaran untuk penghargaan acara keluarga sudah dikirim ke Admin Utama dan siap diproses secara manual.");
+  notify(null, "Pengajuan penukaran", `${req.user.name} mengirim pengajuan penghargaan acara melalui poin.`);
+  res.json({ ok: true, message: "Pengajuan penghargaan acara tercatat ke admin." });
 });
 
 // Endpoints untuk tugas tugas (open tasks)
@@ -451,8 +459,8 @@ app.post("/api/admin/redemptions/:id/review", auth, admin, (req, res) => {
   const item = db.prepare("SELECT * FROM redemption_requests WHERE id=?").get(id);
   if (!item || item.status !== "pending") return res.status(404).json({ error: "Permintaan tidak ditemukan atau sudah diproses." });
   db.prepare("UPDATE redemption_requests SET status=? WHERE id=?").run(status, id);
-  notify(item.user_id, "Status permintaan diperbarui",
-    status === "approved" ? "Permintaan poin simulasi disetujui untuk pencatatan tugas. Bukan pembayaran uang." : "Permintaan poin simulasi ditolak.");
+  notify(item.user_id, status === "approved" ? "Penghargaan acara disetujui" : "Pengajuan penukaran ditolak",
+    status === "approved" ? `Pengajuan penghargaan acara keluarga disetujui. Klaim manual kepada Admin Utama.` : "Pengajuan penghargaan acara ditolak.");
   res.json({ ok: true });
 });
 app.post("/api/admin/notify", auth, admin, (req, res) => {

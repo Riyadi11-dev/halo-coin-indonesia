@@ -87,7 +87,7 @@ async function loadAdmin() {
     renderUsers(u.users);
     $("#adminSubmissions").innerHTML = s.submissions.length ? s.submissions.map(x => `<div class="admin-item"><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.name)} · ${escapeHtml(x.user_code)}<br>${escapeHtml(x.description)}</p><a href="/uploads/${encodeURIComponent(x.image_name)}" target="_blank" rel="noopener">Lihat foto bukti</a><div class="actions">${x.status === "pending" ? `<button class="mini-btn" data-review="${x.id}" data-status="approved">Setujui</button><button class="mini-btn danger" data-review="${x.id}" data-status="rejected">Tolak</button>` : `<span class="pill">${escapeHtml(x.status)}</span>`}</div></div>`).join("") : "Belum ada tugas.";
     $("#adminMessages").innerHTML = m.messages.length ? m.messages.map(x => `<div class="admin-item"><b>${escapeHtml(x.name)} · ${escapeHtml(x.user_code)}</b><p>${escapeHtml(x.body)}</p><button class="mini-btn" data-reply="${x.user_id}">Balas pengguna</button></div>`).join("") : "Belum ada pesan.";
-    $("#adminRedemptions").innerHTML = r.requests.length ? r.requests.map(x => `<div class="admin-item"><b>${escapeHtml(x.name)} · ${x.coins} coin simulasi</b><p>${escapeHtml(x.note || "Tanpa catatan")} · ${escapeHtml(x.status)}</p>${x.status === "pending" ? `<div class="actions"><button class="mini-btn" data-redemption="${x.id}" data-status="approved">Setujui catatan</button><button class="mini-btn danger" data-redemption="${x.id}" data-status="rejected">Tolak</button></div>` : ""}</div>`).join("") : "Belum ada permintaan.";
+    $("#adminRedemptions").innerHTML = r.requests.length ? r.requests.map(x => `<div class="admin-item"><b>${escapeHtml(x.name)} · ${x.coins} coin</b><p>${escapeHtml(x.note || "Tanpa catatan")} · ${escapeHtml(x.status)}</p>${x.status === "pending" ? `<div class="actions"><button class="mini-btn" data-redemption="${x.id}" data-status="approved">Setujui catatan</button><button class="mini-btn danger" data-redemption="${x.id}" data-status="rejected">Tolak</button></div>` : ""}</div>`).join("") : "Belum ada permintaan.";
   } catch(e) { toast(e.message); }
 }
 function renderUsers(users) {
@@ -156,7 +156,7 @@ $("#chatForm").addEventListener("submit", async e => {
 });
 $("#redeemForm").addEventListener("submit", async e => {
   e.preventDefault(); const f=new FormData(e.currentTarget);
-  try { await api("/api/redemptions",{method:"POST",body:{coins:Number(f.get("coins")),note:f.get("note")}}); e.currentTarget.reset(); toast("Permintaan simulasi dikirim."); }
+  try { await api("/api/redemptions",{method:"POST",body:{coins:Number(f.get("coins")),note:f.get("note")}}); e.currentTarget.reset(); toast("Permintaan pengajuan dikirim."); }
   catch(err){toast(err.message);}
 });
 $("#coinForm").addEventListener("submit", async e => {
