@@ -1,6 +1,6 @@
 # Halo Coin Indonesia
 
-Web app responsif untuk demonstrasi/tugas. Poin adalah pengganti nilai, bukan uang dan tidak dapat dicairkan atau ditukar dengan pembayaran nyata.
+Web app responsif untuk tugas. Harap patuhi ketentuan yang berlaku pada aplikasi ini.
 
 ## Fitur
 - Registrasi dan login pengguna, User ID unik.
