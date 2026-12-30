@@ -228,12 +228,10 @@ app.use(session({
   }
 }));
 
+const IMAGE_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, crypto.randomUUID() + ext);
-  }
+  filename: (_req, file, cb) => cb(null, crypto.randomUUID() + (IMAGE_EXT[file.mimetype] || ".jpg"))
 });
 const upload = multer({
   storage,
@@ -275,6 +273,43 @@ function notify(userId, title, body) {
   db.prepare("INSERT INTO notifications (user_id,title,body) VALUES (?,?,?)")
     .run(userId, title, body);
 }
+function looksLikeImage(filePath) {
+  try {
+    const buf = Buffer.alloc(12);
+    const fd = fs.openSync(filePath, "r");
+    const read = fs.readSync(fd, buf, 0, 12, 0);
+    fs.closeSync(fd);
+    if (read < 12) return false;
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return true;
+    return buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+  } catch (e) {
+    return false;
+  }
+}
+function removeUpload(name) {
+  if (!name) return;
+  try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(name))); } catch (e) {}
+}
+const rateBuckets = new Map();
+function hitRate(key, max, windowMs) {
+  const now = Date.now();
+  const entry = rateBuckets.get(key) || { count: 0, reset: now + windowMs };
+  if (now > entry.reset) { entry.count = 0; entry.reset = now + windowMs; }
+  entry.count += 1;
+  if (rateBuckets.size > 5000) rateBuckets.clear();
+  rateBuckets.set(key, entry);
+  return entry.count > max ? Math.ceil((entry.reset - now) / 1000) : 0;
+}
+function limitAuth(bucket, max) {
+  return (req, res, next) => {
+    const retry = hitRate(bucket + ":" + req.ip, max, 10 * 60 * 1000);
+    if (!retry) return next();
+    res.set("Retry-After", String(retry));
+    res.status(429).json({ error: "Terlalu banyak percobaan. Coba lagi beberapa saat lagi." });
+  };
+}
+
 function makeUserCode() {
   let code;
   do { code = "HC-" + crypto.randomBytes(4).toString("hex").toUpperCase(); }
@@ -282,7 +317,7 @@ function makeUserCode() {
   return code;
 }
 
-app.post("/api/register", async (req, res) => {
+app.post("/api/register", limitAuth("register", 30), async (req, res) => {
   try {
     const name = String(req.body.name || "").trim();
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -302,7 +337,7 @@ app.post("/api/register", async (req, res) => {
   }
 });
 
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", limitAuth("login", 30), async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
   const user = db.prepare("SELECT * FROM users WHERE email=?").get(email);
@@ -348,7 +383,13 @@ app.put("/api/profile", auth, (req, res) => {
 
 app.post("/api/profile/avatar", auth, upload.single("image"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Pilih file avatar." });
+  if (!looksLikeImage(req.file.path)) {
+    removeUpload(req.file.filename);
+    return res.status(400).json({ error: "Isi file bukan gambar JPG, PNG, atau WEBP yang valid." });
+  }
+  const previous = req.user.avatar_filename;
   db.prepare("UPDATE users SET avatar_filename=? WHERE id=?").run(req.file.filename, req.user.id);
+  if (previous && previous !== req.file.filename) removeUpload(previous);
   const user = db.prepare("SELECT * FROM users WHERE id=?").get(req.user.id);
   res.json({ ok: true, user: safeUser(user) });
 });
@@ -364,6 +405,10 @@ app.get("/api/dashboard", auth, (req, res) => {
 app.post("/api/submissions", auth, upload.single("image"), (req, res) => {
   const cleanup = () => { try { fs.unlinkSync(req.file.path); } catch (e) {} };
   if (!req.file) return res.status(400).json({ error: "Pilih foto bukti tugas." });
+  if (!looksLikeImage(req.file.path)) {
+    cleanup();
+    return res.status(400).json({ error: "Isi file bukan gambar JPG, PNG, atau WEBP yang valid." });
+  }
   const title = String(req.body.title || "").trim();
   const description = String(req.body.description || "").trim();
   if (title.length < 3 || title.length > 100 || description.length < 5 || description.length > 1000) {
@@ -622,11 +667,13 @@ app.delete("/api/admin/messages/:id", auth, admin, (req, res) => {
 app.delete("/api/admin/tasks/:id", auth, admin, (req, res) => {
   const tid = Number(req.params.id);
   if (!db.prepare("SELECT id FROM tasks WHERE id = ?").get(tid)) return res.status(404).json({ error: "Tugas tidak ditemukan." });
+  const files = db.prepare("SELECT image_name FROM submissions WHERE task_id = ?").all(tid).map((r) => r.image_name);
   tx(() => {
     db.prepare("DELETE FROM submissions WHERE task_id = ?").run(tid);
     db.prepare("DELETE FROM task_claims WHERE task_id = ?").run(tid);
     db.prepare("DELETE FROM tasks WHERE id = ?").run(tid);
   });
+  files.forEach(removeUpload);
   res.json({ ok: true });
 });
 
@@ -638,13 +685,16 @@ app.delete("/api/admin/submissions/:id", auth, admin, (req, res) => {
     if (row.claim_id) db.prepare("UPDATE task_claims SET status='claimed', completed_at=NULL WHERE id=?").run(row.claim_id);
     db.prepare("DELETE FROM submissions WHERE id = ?").run(id);
   });
+  removeUpload(row.image_name);
   res.json({ ok: true });
 });
 
 app.delete("/api/admin/tasks/:taskId/submissions", auth, admin, (req, res) => {
   const tid = Number(req.params.taskId);
   if (!db.prepare("SELECT id FROM tasks WHERE id = ?").get(tid)) return res.status(404).json({ error: "Tugas tidak ditemukan." });
+  const files = db.prepare("SELECT image_name FROM submissions WHERE task_id = ?").all(tid).map((x) => x.image_name);
   const r = db.prepare("DELETE FROM submissions WHERE task_id = ?").run(tid);
+  files.forEach(removeUpload);
   res.json({ deletedSubmissions: r.changes });
 });
 

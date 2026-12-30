@@ -14,6 +14,7 @@ public/index.html      Markup dashboard Admin & User
 public/app.js          Semua interaksi (fetch, render, event delegation)
 public/style.css       Token desain (hijau #047857, gold #d9b96e, cream #f7f5ee)
 scripts/verify-flow.mjs Uji end-to-end alur Admin -> User (28 pemeriksaan)
+scripts/verify-hardening.mjs Uji validasi unggahan, pembersihan berkas, rate limit (8 pemeriksaan)
 backupcode_coding-high/ Cadangan file sebelum perbaikan
 ```
 
@@ -66,9 +67,12 @@ Server menjalankan migrasi otomatis saat start:
 
 ```bash
 npm run verify
+npm run verify:hardening
 ```
 
-Menjalankan 28 pemeriksaan end-to-end terhadap server yang sedang berjalan (default `http://127.0.0.1:3000`, bisa diarahkan: `node scripts/verify-flow.mjs http://127.0.0.1:3101`): login admin, buat draft, pastikan draft tidak terlihat pengguna, publikasi, klaim, tolak jawaban tanpa klaim, kirim jawaban + foto, tolak jawaban ganda, admin melihat & menyetujui, reward hanya sekali di ledger, edit, hapus tugas berklaim, otorisasi admin/user, isolasi chat antar pengguna.
+`npm run verify` menjalankan 28 pemeriksaan end-to-end terhadap server yang sedang berjalan (default `http://127.0.0.1:3000`, bisa diarahkan: `node scripts/verify-flow.mjs http://127.0.0.1:3101`): login admin, buat draft, pastikan draft tidak terlihat pengguna, publikasi, klaim, tolak jawaban tanpa klaim, kirim jawaban + foto, tolak jawaban ganda, admin melihat & menyetujui, reward hanya sekali di ledger, edit, hapus tugas berklaim, otorisasi admin/user, isolasi chat antar pengguna.
+
+`npm run verify:hardening` menjalankan 8 pemeriksaan keamanan: file teks berkedok PNG ditolak (magic bytes), file palsu tidak tertinggal di folder upload, PNG valid tersimpan, berkas ikut terhapus saat tugas dihapus, dan rate limit login menghasilkan 429 + `Retry-After`. Argumen kedua opsional untuk memeriksa isi folder upload, misal `node scripts/verify-hardening.mjs http://127.0.0.1:3101 "C:/path/uploads"`.
 
 Untuk uji tanpa menyentuh database asli, jalankan server kedua:
 
@@ -78,9 +82,13 @@ PORT=3101 DATA_DIR="C:/Users/Advan/AppData/Local/Temp/hci_test/data" UPLOAD_DIR=
 
 ## Catatan keamanan
 
-- Aplikasi lokal/demo, belum untuk produksi publik: gunakan HTTPS, rate limiting, CSRF, validasi isi file, dan penyimpanan gambar privat.
+- Aplikasi lokal/demo, belum untuk produksi publik: gunakan HTTPS, reverse proxy, dan penyimpanan gambar privat.
+- Rate limit 30 permintaan / 10 menit per IP untuk `POST /api/login` dan `POST /api/register` (membalas 429 + `Retry-After`); simpul di memori proses dan reset saat server di-restart.
+- Validasi unggahan: MIME diperiksa multer, ekstensi file mengikuti MIME (`IMAGE_EXT`), lalu isi file dicek magic bytes (JPEG/PNG/WEBP) sebelum diterima; file yang ditolak dihapus lagi.
+- Berkas di `uploads/` ikut dihapus saat tugas/jawaban dihapus atau avatar diganti.
 - Semua endpoint `/api/admin/*` dijaga `auth` + `admin`; pengguna biasa mendapat 403.
-- Foto bukti hanya dapat diakses setelah login (`/uploads/:name` di belakang `auth`).
+- Cookie sesi `httpOnly` + `SameSite=Strict` (+ `secure` saat `NODE_ENV=production`), sehingga permintaan lintas situs tidak membawa sesi.
+- Foto bukti hanya dapat diakses setelah login (`/uploads/:name` di belakang `auth`; admin atau pemilik berkas).
 - Pesan chat pengguna difilter per `user_id`; pengguna tidak bisa membaca pesan pengguna lain.
 - Jangan masukkan data identitas sensitif. "Login 15 menit terakhir" adalah perkiraan dari `last_login`, bukan pelacakan sesi real-time.
 - Fitur penukaran poin hanya mencatat pengajuan penghargaan; tidak ada pencairan uang.

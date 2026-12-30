@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "verify": "node scripts/verify-flow.mjs"
+    "verify": "node scripts/verify-flow.mjs",
+    "verify:hardening": "node scripts/verify-hardening.mjs"
   },
   "engines": { "node": ">=22.5" },
   "dependencies": {
