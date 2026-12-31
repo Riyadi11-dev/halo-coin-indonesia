@@ -444,10 +444,16 @@ app.post("/api/submissions", auth, upload.single("image"), (req, res) => {
 });
 
 app.get("/uploads/:name", auth, (req, res) => {
-  const row = db.prepare("SELECT user_id FROM submissions WHERE image_name=?").get(req.params.name);
-  if (!row) return res.sendStatus(404);
-  if (req.user.role !== "admin" && row.user_id !== req.user.id) return res.sendStatus(403);
-  res.sendFile(path.join(UPLOAD_DIR, path.basename(req.params.name)));
+  const name = path.basename(req.params.name);
+  const row = db.prepare("SELECT user_id FROM submissions WHERE image_name=?").get(name);
+  if (row) {
+    if (req.user.role !== "admin" && row.user_id !== req.user.id) return res.sendStatus(403);
+    return res.sendFile(path.join(UPLOAD_DIR, name));
+  }
+  const owner = db.prepare("SELECT id FROM users WHERE avatar_filename=?").get(name);
+  if (!owner) return res.sendStatus(404);
+  if (req.user.role !== "admin" && owner.id !== req.user.id) return res.sendStatus(403);
+  res.sendFile(path.join(UPLOAD_DIR, name));
 });
 
 app.get("/api/notifications", auth, (req, res) => {
@@ -566,6 +572,23 @@ app.get("/api/admin/users", auth, admin, (req, res) => {
   const q = `%${String(req.query.q || "").slice(0, 80)}%`;
   const rows = db.prepare(`SELECT * FROM users WHERE role='user' AND (name LIKE ? OR email LIKE ? OR user_code LIKE ?) ORDER BY id DESC LIMIT 200`).all(q,q,q);
   res.json({ users: rows.map(adminProfile) });
+});
+app.get("/api/admin/users/:id", auth, admin, (req, res) => {
+  const userId = Number(req.params.id);
+  if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ error: "ID pengguna tidak valid." });
+  const user = db.prepare("SELECT * FROM users WHERE id=? AND role='user'").get(userId);
+  if (!user) return res.status(404).json({ error: "Pengguna tidak ditemukan." });
+  const ledger = db.prepare("SELECT COALESCE(SUM(amount),0) AS n FROM ledger WHERE user_id=?").get(userId).n;
+  res.json({
+    user: adminProfile(user),
+    stats: {
+      claims: db.prepare("SELECT COUNT(*) AS n FROM task_claims WHERE user_id=?").get(userId).n,
+      submissions: db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE user_id=?").get(userId).n,
+      redemptions: db.prepare("SELECT COUNT(*) AS n FROM redemption_requests WHERE user_id=?").get(userId).n,
+      messages: db.prepare("SELECT COUNT(*) AS n FROM messages WHERE user_id=?").get(userId).n,
+      ledgerTotal: ledger
+    }
+  });
 });
 app.post("/api/admin/users/:id/coins", auth, admin, (req, res) => {
   const userId = Number(req.params.id);

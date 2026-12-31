@@ -22,6 +22,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
     <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3.5 7.5h15a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 7.5 5.4 5h10.4l1.2 2.5M15.6 13.2h2.2"/></symbol>
     <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8.2v7.6M9.8 10.2h3.4a1.7 1.7 0 0 1 0 3.4H9.8"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.7-5.6 7.5-5.6s6.7 2 7.5 5.6"/></symbol>
   </svg>
   <div class="snow" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-snow"></use></svg></div>
   <header class="topbar">
@@ -137,6 +138,15 @@
     </section>
   </main>
   <footer>© 2027 Halo Coin Indonesia <span>Made for learning · Nataru Edition</span></footer>
+  <div id="userDetailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="userDetailTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="userDetailTitle"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Data diri pengguna</h3>
+        <button type="button" class="mini-btn" id="userDetailClose">Tutup</button>
+      </div>
+      <div id="userDetailBody" class="detail-body">Memuat data diri...</div>
+    </div>
+  </div>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
 </body>

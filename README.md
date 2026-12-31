@@ -13,7 +13,7 @@ server.js              API Express + migrasi skema + seed admin
 public/index.html      Markup dashboard Admin & User
 public/app.js          Semua interaksi (fetch, render, event delegation)
 public/style.css       Token desain (hijau #047857, gold #d9b96e, cream #f7f5ee)
-scripts/verify-flow.mjs Uji end-to-end alur Admin -> User (28 pemeriksaan)
+scripts/verify-flow.mjs Uji end-to-end alur Admin -> User (35 pemeriksaan)
 scripts/verify-hardening.mjs Uji validasi unggahan, pembersihan berkas, rate limit (8 pemeriksaan)
 backupcode_coding-high/ Cadangan file sebelum perbaikan
 ```
@@ -24,6 +24,7 @@ Admin:
 - Membuat soal/tugas dengan status `draft` atau `published`, reward coin, dan deskripsi.
 - Mengedit (judul, deskripsi, reward), mempublikasikan/menjadikan draft, serta menghapus soal beserta klaim & jawabannya.
 - Melihat daftar pengguna + pencarian, menambah/mengurangi poin, memblokir/membuka blokir akun.
+- Melihat data diri pengguna lewat tombol "Data diri" pada daftar pengguna: nama lengkap, umur, bank/e-wallet, nomor rekening, foto profil, saldo coin, status akun, tanggal terdaftar, login terakhir, serta ringkasan aktivitas (tugas diambil, jawaban dikirim, pengajuan penukaran, pesan terkirim). Data diambil dari `GET /api/admin/users/:id`.
 - Melihat jawaban pengguna (nama, ID pengguna, judul soal, klaim) dan menyetujui/menolak dengan catatan.
 - Membalas pesan pengguna, menghapus pesan, mengirim pengumuman ke semua pengguna, meninjau permintaan penukaran poin.
 
@@ -70,7 +71,7 @@ npm run verify
 npm run verify:hardening
 ```
 
-`npm run verify` menjalankan 28 pemeriksaan end-to-end terhadap server yang sedang berjalan (default `http://127.0.0.1:3000`, bisa diarahkan: `node scripts/verify-flow.mjs http://127.0.0.1:3101`): login admin, buat draft, pastikan draft tidak terlihat pengguna, publikasi, klaim, tolak jawaban tanpa klaim, kirim jawaban + foto, tolak jawaban ganda, admin melihat & menyetujui, reward hanya sekali di ledger, edit, hapus tugas berklaim, otorisasi admin/user, isolasi chat antar pengguna.
+`npm run verify` menjalankan 35 pemeriksaan end-to-end terhadap server yang sedang berjalan (default `http://127.0.0.1:3000`, bisa diarahkan: `node scripts/verify-flow.mjs http://127.0.0.1:3101`): login admin, buat draft, pastikan draft tidak terlihat pengguna, publikasi, klaim, tolak jawaban tanpa klaim, kirim jawaban + foto, tolak jawaban ganda, admin melihat & menyetujui, reward hanya sekali di ledger, edit, hapus tugas berklaim, otorisasi admin/user, data diri pengguna (Admin bisa melihat field pribadi + ringkasan aktivitas; pengguna biasa 403; ID tidak ada 404), unggah & akses avatar (Admin/pemilik 200, pengguna lain 403), isolasi chat antar pengguna.
 
 `npm run verify:hardening` menjalankan 8 pemeriksaan keamanan: file teks berkedok PNG ditolak (magic bytes), file palsu tidak tertinggal di folder upload, PNG valid tersimpan, berkas ikut terhapus saat tugas dihapus, dan rate limit login menghasilkan 429 + `Retry-After`. Argumen kedua opsional untuk memeriksa isi folder upload, misal `node scripts/verify-hardening.mjs http://127.0.0.1:3101 "C:/path/uploads"`.
 
@@ -88,7 +89,8 @@ PORT=3101 DATA_DIR="C:/Users/Advan/AppData/Local/Temp/hci_test/data" UPLOAD_DIR=
 - Berkas di `uploads/` ikut dihapus saat tugas/jawaban dihapus atau avatar diganti.
 - Semua endpoint `/api/admin/*` dijaga `auth` + `admin`; pengguna biasa mendapat 403.
 - Cookie sesi `httpOnly` + `SameSite=Strict` (+ `secure` saat `NODE_ENV=production`), sehingga permintaan lintas situs tidak membawa sesi.
-- Foto bukti hanya dapat diakses setelah login (`/uploads/:name` di belakang `auth`; admin atau pemilik berkas).
+- Foto bukti dan foto profil (avatar) hanya dapat diakses setelah login (`/uploads/:name` di belakang `auth`; admin atau pemilik berkas).
+- Data diri pengguna (`GET /api/admin/users/:id`) hanya untuk admin (`auth` + `admin`), mengembalikan whitelist field aman (tanpa password hash) + ringkasan aktivitas.
 - Pesan chat pengguna difilter per `user_id`; pengguna tidak bisa membaca pesan pengguna lain.
 - Jangan masukkan data identitas sensitif. "Login 15 menit terakhir" adalah perkiraan dari `last_login`, bukan pelacakan sesi real-time.
 - Fitur penukaran poin hanya mencatat pengajuan penghargaan; tidak ada pencairan uang.

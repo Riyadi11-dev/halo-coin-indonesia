@@ -254,8 +254,58 @@ function renderAdminTasks(tasks) {
     </div>`).join("") : '<p class="empty">Belum ada tugas. Buat tugas lewat formulir di atas.</p>';
 }
 function renderUsers(users) {
-  $("#userList").innerHTML = `<table><thead><tr><th>ID / PENGGUNA</th><th>POIN</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>#${u.id} ${escapeHtml(u.name)}</b><br><small>${escapeHtml(u.userCode)} · ${escapeHtml(u.email)}</small></td><td>${u.coins}</td><td>${u.blocked ? "Diblokir" : "Aktif"}</td><td><div class="table-actions"><button class="mini-btn" data-add="${u.id}">Add</button><button class="mini-btn" data-remove="${u.id}">Remove</button><button class="mini-btn ${u.blocked ? "" : "danger"}" data-block="${u.id}" data-blocked="${!u.blocked}">${u.blocked ? "Buka" : "Blokir"}</button></div></td></tr>`).join("")}</tbody></table>`;
+  $("#userList").innerHTML = `<table><thead><tr><th>ID / PENGGUNA</th><th>POIN</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>#${u.id} ${escapeHtml(u.name)}</b><br><small>${escapeHtml(u.userCode)} · ${escapeHtml(u.email)}</small></td><td>${u.coins}</td><td>${u.blocked ? "Diblokir" : "Aktif"}</td><td><div class="table-actions"><button class="mini-btn" data-user-detail="${u.id}">Data diri</button><button class="mini-btn" data-add="${u.id}">Add</button><button class="mini-btn" data-remove="${u.id}">Remove</button><button class="mini-btn ${u.blocked ? "" : "danger"}" data-block="${u.id}" data-blocked="${!u.blocked}">${u.blocked ? "Buka" : "Blokir"}</button></div></td></tr>`).join("")}</tbody></table>`;
 }
+function closeUserDetail() {
+  $("#userDetailModal").classList.add("hidden");
+}
+function detailTime(value) {
+  if (!value) return "Belum pernah";
+  return String(value).replace("T", " ").slice(0, 16);
+}
+async function openUserDetail(id) {
+  const modal = $("#userDetailModal");
+  const body = $("#userDetailBody");
+  modal.classList.remove("hidden");
+  body.innerHTML = '<p class="muted">Memuat data diri...</p>';
+  try {
+    const d = await api(`/api/admin/users/${Number(id)}`);
+    const u = d.user || {};
+    const s = d.stats || {};
+    const photo = u.avatar_filename
+      ? `<img class="detail-photo" src="/uploads/${encodeURIComponent(u.avatar_filename)}" alt="Foto profil ${escapeHtml(u.name)}">`
+      : `<span class="detail-initial" aria-hidden="true">${escapeHtml((u.name || "H").charAt(0).toUpperCase())}</span>`;
+    const fields = [
+      ["ID pengguna", u.userCode || "-"],
+      ["Email", u.email || "-"],
+      ["Nama lengkap", u.full_name || "Belum diisi"],
+      ["Umur", u.age === null || u.age === undefined ? "Belum diisi" : `${u.age} tahun`],
+      ["Bank / E-Wallet", u.bank_name || "Belum diisi"],
+      ["Nomor rekening / e-wallet", u.bank_number || "Belum diisi"],
+      ["Saldo coin", `${Number(u.coins).toLocaleString("id-ID")} coin (${rupiah(Number(u.coins) * 1000)})`],
+      ["Status akun", u.blocked ? "Diblokir" : "Aktif"],
+      ["Terdaftar", detailTime(u.created_at)],
+      ["Login terakhir", detailTime(u.last_login)]
+    ];
+    body.innerHTML = `<div class="detail-identity">${photo}<div><b>${escapeHtml(u.name || "-")}</b><small>#${u.id} · ${escapeHtml(u.role || "user")}</small></div></div>
+      <dl class="detail-grid">${fields.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join("")}</dl>
+      <div class="detail-stats">
+        <div><b>${Number(s.claims) || 0}</b><span>Tugas diambil</span></div>
+        <div><b>${Number(s.submissions) || 0}</b><span>Jawaban dikirim</span></div>
+        <div><b>${Number(s.redemptions) || 0}</b><span>Pengajuan penukaran</span></div>
+        <div><b>${Number(s.messages) || 0}</b><span>Pesan terkirim</span></div>
+      </div>`;
+  } catch (e) {
+    body.innerHTML = `<p class="detail-error">${escapeHtml(e.message)}</p>`;
+  }
+}
+$("#userDetailClose").addEventListener("click", closeUserDetail);
+$("#userDetailModal").addEventListener("click", (e) => {
+  if (e.target.id === "userDetailModal") closeUserDetail();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#userDetailModal").classList.contains("hidden")) closeUserDetail();
+});
 async function logout() {
   try {
     await api("/api/logout", { method: "POST" });
@@ -473,6 +523,11 @@ document.addEventListener("click", async (e) => {
       toast("Status akun diperbarui.");
       loadAdmin();
     } catch (err) { toast(err.message); }
+    return;
+  }
+  const detail = e.target.closest("[data-user-detail]");
+  if (detail) {
+    await openUserDetail(detail.dataset.userDetail);
     return;
   }
   const review = e.target.closest("[data-review]");

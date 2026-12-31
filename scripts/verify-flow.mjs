@@ -93,14 +93,21 @@ check("4. Soal tampil di dashboard pengguna", !!sample && sample.title === title
 const claim = await userA("POST", `/api/tasks/${tid}/claim`, {});
 check("5. Pengguna mengambil soal", claim.status === 201, `status ${claim.status}`);
 
-const otherTask = (listPub.data.tasks || []).find((t) => t.id !== tid);
+const otherCreate = await admin("POST", "/api/admin/tasks", {
+  title: "Soal Uji Lain " + stamp,
+  description: "Soal kedua untuk memastikan jawaban tanpa klaim ditolak.",
+  reward: 3,
+  status: "published"
+});
+const otherTid = otherCreate.data?.task?.id;
 const early = new FormData();
 early.append("title", "Jawaban tanpa ambil");
 early.append("description", "Mencoba mengirim jawaban untuk soal yang belum diambil pengguna.");
-early.append("taskId", String(otherTask ? otherTask.id : 0));
+early.append("taskId", String(otherTid));
 early.append("image", tinyPng(), "bukti.png");
 const earlyRes = await userA("POST", "/api/submissions", early);
 check("Kirim jawaban untuk soal yang belum diambil ditolak (400)", earlyRes.status === 400, `status ${earlyRes.status} ${JSON.stringify(earlyRes.data).slice(0, 80)}`);
+if (otherTid) await admin("DELETE", `/api/admin/tasks/${otherTid}`);
 
 const answer = new FormData();
 answer.append("title", "Jawaban Uji Nataru");
@@ -158,9 +165,30 @@ const forbiddenUsers = await userA("GET", "/api/admin/users");
 const forbiddenEdit = await userA("PUT", `/api/admin/tasks/${tid}`, { title: "Hacked" });
 check("Pengguna biasa ditolak dari endpoint admin", forbiddenTasks.status === 403 && forbiddenUsers.status === 403 && forbiddenEdit.status === 403, `${forbiddenTasks.status}/${forbiddenUsers.status}/${forbiddenEdit.status}`);
 
+const idA = loginA.data.user.id;
+const avatarForm = new FormData();
+avatarForm.append("image", tinyPng(), "avatar.png");
+const avatarUp = await userA("POST", "/api/profile/avatar", avatarForm);
+const avatarName = avatarUp.data?.user?.avatar_filename;
+check("Pengguna mengunggah foto profil", avatarUp.status === 200 && !!avatarName, `status ${avatarUp.status}`);
+
+const detail = await admin("GET", `/api/admin/users/${idA}`);
+const dUser = detail.data?.user || {};
+const dStats = detail.data?.stats || {};
+check("Admin melihat data diri pengguna", detail.status === 200 && dUser.email === emailA && dUser.userCode === meA.data.user.userCode, `status ${detail.status} email=${dUser.email}`);
+check("Data diri memuat field pribadi & ringkasan aktivitas", "full_name" in dUser && "age" in dUser && "bank_name" in dUser && "bank_number" in dUser && dUser.avatar_filename === avatarName && typeof dStats.claims === "number" && typeof dStats.submissions === "number", JSON.stringify({ claims: dStats.claims, subs: dStats.submissions }));
+const detailForbidden = await userA("GET", `/api/admin/users/${idA}`);
+check("Pengguna biasa ditolak dari data diri admin (403)", detailForbidden.status === 403, `status ${detailForbidden.status}`);
+const detailMissing = await admin("GET", "/api/admin/users/999999");
+check("Data diri pengguna tidak ditemukan (404)", detailMissing.status === 404, `status ${detailMissing.status}`);
+const avatarAdmin = await admin("GET", `/uploads/${encodeURIComponent(avatarName || "none.png")}`);
+check("Admin dapat membuka avatar pengguna", avatarAdmin.status === 200, `status ${avatarAdmin.status}`);
+
 const emailB = `uji.b.${stamp}@halocoin.test`;
 await userB("POST", "/api/register", { name: "Uji Pengguna B", email: emailB, password: pwA });
 await userB("POST", "/api/login", { email: emailB, password: pwA });
+const avatarStranger = await userB("GET", `/uploads/${encodeURIComponent(avatarName || "none.png")}`);
+check("Avatar pengguna lain ditolak (403)", avatarStranger.status === 403, `status ${avatarStranger.status}`);
 await userA("POST", "/api/messages", { body: "pesan rahasia pengguna A " + stamp });
 const chatB = await userB("GET", "/api/messages");
 const leak = Array.isArray(chatB.data.messages) && chatB.data.messages.some((m) => String(m.body).includes("pesan rahasia pengguna A"));
