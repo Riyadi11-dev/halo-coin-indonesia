@@ -54,7 +54,31 @@ Pengguna:
 
 Akun admin pertama dibuat otomatis dari `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). Bila `.env` tidak ada, dipakai akun demo `admin@halocoin.local` / `GantiPasswordAdmin123!` — wajib diganti sebelum dipakai.
 
-Variabel opsional: `PORT` (default 3000), `DATA_DIR` (folder database & sesi), `DB_FILE` (path file SQLite), `UPLOAD_DIR` (folder upload). Nilai tukar tampilan dihitung di frontend: 1 coin = Rp1.000.
+Variabel opsional: `PORT` (default 3000), `DATA_DIR` (folder database & sesi), `DB_FILE` (path file SQLite), `UPLOAD_DIR` (folder upload), `TRUST_PROXY_HOPS` (jumlah hop reverse proxy tepercaya, isi `1` saat berada di belakang tunnel/nginx), `NODE_ENV=production` (mengaktifkan cookie sesi `Secure`, wajib HTTPS). Nilai tukar tampilan dihitung di frontend: 1 coin = Rp1.000.
+
+## Publikasi (akses publik lewat HTTPS)
+
+Aplikasi berjalan di komputer sendiri, jadi publikasi memakai Cloudflare Quick Tunnel: Cloudflare meneruskan HTTPS ke `http://localhost:3000` tanpa akun/domain.
+
+1. Siapkan `.env` berisi `SESSION_SECRET` acak minimal 32 karakter, `ADMIN_EMAIL`, `ADMIN_PASSWORD` kuat, `TRUST_PROXY_HOPS=1`, dan `NODE_ENV=production`.
+2. Jalankan server:
+   ```bash
+   npm install
+   NODE_ENV=production TRUST_PROXY_HOPS=1 npm start
+   ```
+3. Di terminal lain jalankan tunnel (cloudflared ada di `C:\Users\Advan\tools\cloudflared.exe`):
+   ```bash
+   cloudflared tunnel --no-autoupdate --url http://localhost:3000
+   ```
+4. Salin alamat `https://<acak>.trycloudflare.com` dari log cloudflared dan bagikan ke pengguna.
+
+Catatan publikasi:
+
+- `NODE_ENV=production` + HTTPS tunnel membuat cookie sesi `Secure`, `HttpOnly`, `SameSite=Strict`.
+- `TRUST_PROXY_HOPS=1` membuat Express membaca `X-Forwarded-For` dari Cloudflare, sehingga rate limit memakai IP klien asli. Jangan isi lebih dari jumlah proxy yang benar-benar ada (bisa dipalsukan bila salah).
+- URL Quick Tunnel berubah setiap cloudflared dijalankan ulang dan tidak ada jaminan uptime; untuk alamat tetap gunakan Named Tunnel berdomain sendiri atau hosting Node dengan disk permanen (`data/` dan `uploads/` wajib persisten).
+- Komputer harus menyala dan kedua proses harus tetap jalan selama situs dipakai publik.
+- Cek cepat: `curl -I https://<acak>.trycloudflare.com` (200) dan `curl https://<acak>.trycloudflare.com/api/me` (401 untuk anonim).
 
 ## Migrasi database
 
@@ -83,7 +107,7 @@ PORT=3101 DATA_DIR="C:/Users/Advan/AppData/Local/Temp/hci_test/data" UPLOAD_DIR=
 
 ## Catatan keamanan
 
-- Aplikasi lokal/demo, belum untuk produksi publik: gunakan HTTPS, reverse proxy, dan penyimpanan gambar privat.
+- Sudah dipublikasikan lewat HTTPS (Cloudflare Tunnel) dengan `NODE_ENV=production` + `TRUST_PROXY_HOPS=1`; tetap gunakan `SESSION_SECRET` acak dan `ADMIN_PASSWORD` kuat sebelum dibagikan ke publik.
 - Rate limit 30 permintaan / 10 menit per IP untuk `POST /api/login` dan `POST /api/register` (membalas 429 + `Retry-After`); simpul di memori proses dan reset saat server di-restart.
 - Validasi unggahan: MIME diperiksa multer, ekstensi file mengikuti MIME (`IMAGE_EXT`), lalu isi file dicek magic bytes (JPEG/PNG/WEBP) sebelum diterima; file yang ditolak dihapus lagi.
 - Berkas di `uploads/` ikut dihapus saat tugas/jawaban dihapus atau avatar diganti.

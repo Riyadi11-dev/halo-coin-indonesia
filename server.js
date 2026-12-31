@@ -212,6 +212,7 @@ app.use(helmet({
     }
   }
 }));
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 0);
 app.use(express.json({ limit: "200kb" }));
 app.use(express.urlencoded({ extended: false, limit: "200kb" }));
 app.use(session({
