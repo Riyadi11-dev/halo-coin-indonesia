@@ -254,7 +254,7 @@ function renderAdminTasks(tasks) {
     </div>`).join("") : '<p class="empty">Belum ada tugas. Buat tugas lewat formulir di atas.</p>';
 }
 function renderUsers(users) {
-  $("#userList").innerHTML = `<table><thead><tr><th>ID / PENGGUNA</th><th>POIN</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>#${u.id} ${escapeHtml(u.name)}</b><br><small>${escapeHtml(u.userCode)} · ${escapeHtml(u.email)}</small></td><td>${u.coins}</td><td>${u.blocked ? "Diblokir" : "Aktif"}</td><td><div class="table-actions"><button class="mini-btn" data-user-detail="${u.id}">Data diri</button><button class="mini-btn" data-add="${u.id}">Add</button><button class="mini-btn" data-remove="${u.id}">Remove</button><button class="mini-btn ${u.blocked ? "" : "danger"}" data-block="${u.id}" data-blocked="${!u.blocked}">${u.blocked ? "Buka" : "Blokir"}</button></div></td></tr>`).join("")}</tbody></table>`;
+  $("#userList").innerHTML = `<table><thead><tr><th>ID / PENGGUNA</th><th>POIN</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>#${u.id} ${escapeHtml(u.name)}</b><br><small>${escapeHtml(u.userCode)} · ${escapeHtml(u.email)}</small></td><td>${u.coins}</td><td>${u.blocked ? "Diblokir" : "Aktif"}</td><td><div class="table-actions"><button class="mini-btn" data-user-detail="${u.id}">Data diri</button><button class="mini-btn" data-add="${u.id}">Add</button><button class="mini-btn" data-remove="${u.id}">Remove</button>${u.blocked ? `<button class="mini-btn danger" data-del-user="${u.id}">Hapus</button>` : ""}<button class="mini-btn ${u.blocked ? "" : "danger"}" data-block="${u.id}" data-blocked="${!u.blocked}">${u.blocked ? "Buka" : "Blokir"}</button></div></td></tr>`).join("")}</tbody></table>`;
 }
 function closeUserDetail() {
   $("#userDetailModal").classList.add("hidden");
@@ -521,6 +521,17 @@ document.addEventListener("click", async (e) => {
     try {
       await api(`/api/admin/users/${block.dataset.block}/block`, { method: "POST", body: { blocked: block.dataset.blocked === "true" } });
       toast("Status akun diperbarui.");
+      loadAdmin();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  const delUser = e.target.closest("[data-del-user]");
+  if (delUser) {
+    if (!confirm("Hapus pengguna ini beserta seluruh datanya? Tindakan ini tidak dapat dibatalkan.")) return;
+    try {
+      await api(`/api/admin/users/${delUser.dataset.delUser}`, { method: "DELETE" });
+      closeUserDetail();
+      toast("Pengguna dihapus.");
       loadAdmin();
     } catch (err) { toast(err.message); }
     return;

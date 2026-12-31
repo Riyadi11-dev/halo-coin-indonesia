@@ -619,6 +619,31 @@ app.post("/api/admin/users/:id/block", auth, admin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.delete("/api/admin/users/:id", auth, admin, (req, res) => {
+  const userId = Number(req.params.id);
+  if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ error: "ID pengguna tidak valid." });
+  const user = db.prepare("SELECT * FROM users WHERE id=? AND role='user'").get(userId);
+  if (!user) return res.status(404).json({ error: "Pengguna tidak ditemukan." });
+  if (!user.is_blocked) return res.status(400).json({ error: "Blokir pengguna terlebih dahulu sebelum menghapus." });
+  const files = db.prepare("SELECT image_name FROM submissions WHERE user_id=?").all(userId).map((r) => r.image_name);
+  if (user.avatar_filename) files.push(user.avatar_filename);
+  tx(() => {
+    db.prepare("DELETE FROM submissions WHERE user_id=?").run(userId);
+    db.prepare("UPDATE submissions SET claim_id=NULL WHERE claim_id IN (SELECT id FROM task_claims WHERE user_id=?)").run(userId);
+    db.prepare("DELETE FROM task_claims WHERE user_id=?").run(userId);
+    db.prepare("DELETE FROM ledger WHERE user_id=?").run(userId);
+    db.prepare("UPDATE ledger SET admin_id=NULL WHERE admin_id=?").run(userId);
+    db.prepare("DELETE FROM notifications WHERE user_id=?").run(userId);
+    db.prepare("DELETE FROM messages WHERE user_id=?").run(userId);
+    db.prepare("DELETE FROM redemption_requests WHERE user_id=?").run(userId);
+    db.prepare("UPDATE tasks SET taken_by=NULL, taken_at=NULL WHERE taken_by=?").run(userId);
+    db.prepare("UPDATE tasks SET created_by=NULL WHERE created_by=?").run(userId);
+    db.prepare("DELETE FROM users WHERE id=?").run(userId);
+  });
+  files.forEach(removeUpload);
+  res.json({ ok: true, message: "Pengguna dihapus." });
+});
+
 app.get("/api/admin/submissions", auth, admin, (_req, res) => {
   const rows = db.prepare(`SELECT s.*, u.name AS user_name, u.user_code, t.title AS task_title,
       tc.status AS claim_status, cu.name AS claimer_name

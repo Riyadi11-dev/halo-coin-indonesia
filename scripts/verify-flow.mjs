@@ -186,7 +186,8 @@ check("Admin dapat membuka avatar pengguna", avatarAdmin.status === 200, `status
 
 const emailB = `uji.b.${stamp}@halocoin.test`;
 await userB("POST", "/api/register", { name: "Uji Pengguna B", email: emailB, password: pwA });
-await userB("POST", "/api/login", { email: emailB, password: pwA });
+const loginB = await userB("POST", "/api/login", { email: emailB, password: pwA });
+const idB = loginB.data?.user?.id;
 const avatarStranger = await userB("GET", `/uploads/${encodeURIComponent(avatarName || "none.png")}`);
 check("Avatar pengguna lain ditolak (403)", avatarStranger.status === 403, `status ${avatarStranger.status}`);
 await userA("POST", "/api/messages", { body: "pesan rahasia pengguna A " + stamp });
@@ -215,6 +216,28 @@ check("Soal terhapus dari daftar pengguna", !afterDel.data.tasks.some((t) => t.i
 
 const notifyList = await userA("GET", "/api/notifications");
 check("Pengguna menerima notifikasi dari Admin", Array.isArray(notifyList.data.notifications) && notifyList.data.notifications.length > 0, `jumlah ${notifyList.data.notifications?.length}`);
+
+const adminId = aLogin.data?.user?.id;
+const delAdmin = await admin("DELETE", `/api/admin/users/${adminId}`);
+check("Akun admin tidak bisa dihapus lewat endpoint pengguna", delAdmin.status === 404, `status ${delAdmin.status}`);
+
+const delActive = await admin("DELETE", `/api/admin/users/${idB}`);
+check("Hapus pengguna yang belum diblokir ditolak (400)", delActive.status === 400, `status ${delActive.status} ${JSON.stringify(delActive.data).slice(0, 60)}`);
+
+const blockB = await admin("POST", `/api/admin/users/${idB}/block`, { blocked: true });
+check("Admin memblokir pengguna", blockB.status === 200, `status ${blockB.status}`);
+
+const delBlocked = await admin("DELETE", `/api/admin/users/${idB}`);
+check("Admin menghapus pengguna yang sudah diblokir", delBlocked.status === 200, `status ${delBlocked.status} ${JSON.stringify(delBlocked.data).slice(0, 60)}`);
+
+const listAfterDel = await admin("GET", "/api/admin/users");
+check("Pengguna terhapus dari daftar admin", listAfterDel.status === 200 && !(listAfterDel.data.users || []).some((u) => u.id === idB), `jumlah ${listAfterDel.data.users?.length}`);
+
+const detailAfterDel = await admin("GET", `/api/admin/users/${idB}`);
+check("Data diri pengguna terhapus tidak ditemukan (404)", detailAfterDel.status === 404, `status ${detailAfterDel.status}`);
+
+const meAfterDel = await userB("GET", "/api/me");
+check("Sesi pengguna terhapus ditolak", meAfterDel.status === 401 || meAfterDel.status === 403, `status ${meAfterDel.status}`);
 
 console.log(`\nRINGKASAN ${JSON.stringify({ lulus: results.filter((r) => r.ok).length, gagal: failed, total: results.length, base: BASE })}`);
 process.exit(failed ? 1 : 0);
