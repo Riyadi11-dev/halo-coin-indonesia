@@ -10,6 +10,9 @@ Aplikasi web poin & tugas bertema Nataru 2027. Admin membuat soal/tugas, mempubl
 
 ```
 server.js              API Express + migrasi skema + seed admin
+Dockerfile             Image produksi (Node 24 slim, data di volume /data)
+railway.toml           Konfigurasi deploy Railway (Dockerfile, healthcheck /)
+.dockerignore          Pengecualian build (data, uploads, .env, backups)
 public/index.html      Markup dashboard Admin & User
 public/app.js          Semua interaksi (fetch, render, event delegation)
 public/style.css       Token desain (hijau #047857, gold #d9b96e, cream #f7f5ee)
@@ -81,12 +84,46 @@ Catatan publikasi:
 - Komputer harus menyala dan kedua proses harus tetap jalan selama situs dipakai publik.
 - Cek cepat: `curl -I https://<acak>.trycloudflare.com` (200) dan `curl https://<acak>.trycloudflare.com/api/me` (401 untuk anonim).
 
+## Deploy gratis 24/7 di Railway (tanpa kartu kredit)
+
+Railway Free bisa dipakai tanpa Visa/Mastercard: $5 kredit pemakaian per bulan, 1 project berisi hingga 3 service, 1 volume 0,5 GB per project, domain `*.up.railway.app`, dan service tidur saat tidak ada trafik lalu bangun otomatis saat ada permintaan. Project ini sudah dilengkapi `Dockerfile`, `.dockerignore`, dan `railway.toml` sehingga Railway cukup membangun image produksi Node 24 dan menyimpan SQLite, sesi, dan upload di volume `/data`.
+
+Langkah sekali di dashboard Railway:
+
+1. Buka https://railway.com, daftar/masuk dengan akun GitHub (`Riyadi11-dev`), lalu **New Project** -> **Deploy from GitHub repo** -> pilih `Riyadi11-dev/halo-coin-indonesia` (branch `master`).
+2. Di service yang dibuat, buka **Settings -> Volumes**, tambahkan volume dengan mount path `/data`.
+3. Di tab **Variables**, isi:
+   - `SESSION_SECRET` = teks acak minimal 32 karakter
+   - `ADMIN_EMAIL` dan `ADMIN_PASSWORD` = akun admin pertama
+   - `DATA_DIR` = `/data`
+   - `UPLOAD_DIR` = `/data/uploads`
+   - `TRUST_PROXY_HOPS` = `1`
+   - (`NODE_ENV=production` dan `PORT` sudah diatur otomatis oleh image; `DB_FILE` default `/data/halo-coin.sqlite`, sesi di `/data/sessions.json`.)
+4. Di **Settings -> Networking**, klik **Generate Domain** untuk mendapat alamat `https://<nama>.up.railway.app`.
+5. Buka domain tersebut, login admin dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+
+Pindahkan data lama ke volume (opsional, sekali saja, butuh Railway CLI: `npm install -g @railway/cli`, lalu `railway login` dan `railway link` di folder project):
+
+```bash
+railway volume add --mount-path /data
+railway volume files upload ./data/halo-coin.sqlite /halo-coin.sqlite
+railway volume files --volume <nama-volume> upload ./uploads /uploads
+```
+
+Catatan Railway Free:
+
+- Volume 0,5 GB cukup untuk database SQLite + folder upload; upload bertambah seiring pemakaian.
+- Service tidur setelah idle dan bangun saat ada pengunjung (permintaan pertama lebih lambat), jadi data tetap aman di volume.
+- Jangan ubah atau buang volume; seluruh data pengguna ada di sana.
+- Alternatif tanpa kartu selain Railway: tetap di komputer sendiri lewat Cloudflare Quick Tunnel (`npm run public`, URL berubah tiap restart).
+
 ## Migrasi database
 
 Server menjalankan migrasi otomatis saat start:
 
 - Tabel `tasks` dimigrasikan ke CHECK `('draft','published','closed')`; nilai lama `open` menjadi `published`, `closed` tetap `closed`. Data, id, klaim, dan jawaban lama dipertahankan.
 - Kolom `submissions.claim_id` ditambahkan bila belum ada, tertaut ke `task_claims(id)`.
+- Kolom profil pengguna (`full_name`, `avatar_filename`, `age`, `bank_name`, `bank_number`) ditambahkan setelah tabel `users` dibuat, sehingga database baru (seperti volume Railway yang masih kosong) langsung lengkap.
 - Backup database sebelum migrasi: `backupcode_coding-high/halo-coin.sqlite_backup_<timestamp>.sqlite`.
 
 ## Pengujian

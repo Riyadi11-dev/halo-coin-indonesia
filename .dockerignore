@@ -1,0 +1,10 @@
+node_modules/
+.git/
+.gitignore
+.env
+.env.example
+data/
+uploads/
+backupcode_coding-high/
+server.log
+*.zip

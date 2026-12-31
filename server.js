@@ -28,11 +28,6 @@ fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec("PRAGMA journal_mode = WAL");
 db.exec("PRAGMA foreign_keys = ON");
-try { db.exec("ALTER TABLE users ADD COLUMN full_name TEXT"); } catch (e) {}
-try { db.exec("ALTER TABLE users ADD COLUMN avatar_filename TEXT"); } catch (e) {}
-try { db.exec("ALTER TABLE users ADD COLUMN age INTEGER"); } catch (e) {}
-try { db.exec("ALTER TABLE users ADD COLUMN bank_name TEXT"); } catch (e) {}
-try { db.exec("ALTER TABLE users ADD COLUMN bank_number TEXT"); } catch (e) {}
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -112,6 +107,11 @@ CREATE TABLE IF NOT EXISTS task_claims (
 )`);} catch(e){}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_task_claims_task ON task_claims(task_id)"); } catch(e){}
 try { db.exec("ALTER TABLE submissions ADD COLUMN claim_id INTEGER REFERENCES task_claims(id)"); } catch(e){}
+try { db.exec("ALTER TABLE users ADD COLUMN full_name TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN avatar_filename TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN age INTEGER"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN bank_name TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE users ADD COLUMN bank_number TEXT"); } catch (e) {}
 
 function migrateTaskStatuses() {
   const row = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='tasks'").get();
