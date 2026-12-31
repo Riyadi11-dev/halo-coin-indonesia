@@ -18,6 +18,8 @@ public/app.js          Semua interaksi (fetch, render, event delegation)
 public/style.css       Token desain (hijau #047857, gold #d9b96e, cream #f7f5ee)
 scripts/verify-flow.mjs Uji end-to-end alur Admin -> User (42 pemeriksaan)
 scripts/verify-hardening.mjs Uji validasi unggahan, pembersihan berkas, rate limit (8 pemeriksaan)
+scripts/export-data.mjs Salinan database konsisten (VACUUM INTO) + uploads ke railway-upload/
+scripts/public.mjs     Jalankan server produksi + Cloudflare Quick Tunnel sekali jalan
 backupcode_coding-high/ Cadangan file sebelum perbaikan
 ```
 
@@ -105,10 +107,13 @@ Langkah sekali di dashboard Railway:
 Pindahkan data lama ke volume (opsional, sekali saja, butuh Railway CLI: `npm install -g @railway/cli`, lalu `railway login` dan `railway link` di folder project):
 
 ```bash
+npm run export:railway
 railway volume add --mount-path /data
-railway volume files upload ./data/halo-coin.sqlite /halo-coin.sqlite
-railway volume files --volume <nama-volume> upload ./uploads /uploads
+railway volume files upload ./railway-upload/halo-coin.sqlite /halo-coin.sqlite --overwrite
+railway volume files upload ./railway-upload/uploads /uploads
 ```
+
+`npm run export:railway` membuat snapshot SQLite mandiri lewat `VACUUM INTO` (tetap konsisten walau server sedang berjalan dengan WAL) lalu menyalin seluruh isi `uploads/` ke folder `railway-upload/` (sudah di-`.gitignore`).
 
 Catatan Railway Free:
 

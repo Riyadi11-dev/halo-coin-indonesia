@@ -9,6 +9,7 @@
     "dev": "node --watch server.js",
     "verify": "node scripts/verify-flow.mjs",
     "verify:hardening": "node scripts/verify-hardening.mjs",
+    "export:railway": "node scripts/export-data.mjs",
     "public": "node scripts/public.mjs"
   },
   "engines": { "node": ">=22.5" },
