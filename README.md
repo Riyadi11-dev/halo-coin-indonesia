@@ -70,6 +70,7 @@ Aplikasi berjalan di komputer sendiri, jadi publikasi memakai Cloudflare Quick T
    ```bash
    cloudflared tunnel --no-autoupdate --url http://localhost:3000
    ```
+   Atau sekali jalan untuk server + tunnel: `npm run public` (menjalankan server dengan `NODE_ENV=production TRUST_PROXY_HOPS=1`, membuka tunnel, dan mencetak URL publik; `Ctrl+C` menghentikan keduanya).
 4. Salin alamat `https://<acak>.trycloudflare.com` dari log cloudflared dan bagikan ke pengguna.
 
 Catatan publikasi:
