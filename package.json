@@ -12,7 +12,9 @@
     "export:railway": "node scripts/export-data.mjs",
     "public": "node scripts/public.mjs"
   },
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.5",
@@ -20,5 +22,8 @@
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
     "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "railway": "^3.26.0"
   }
 }

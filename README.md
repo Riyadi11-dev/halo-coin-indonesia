@@ -11,8 +11,8 @@ Aplikasi web poin & tugas bertema Nataru 2027. Admin membuat soal/tugas, mempubl
 ```
 server.js              API Express + migrasi skema + seed admin
 Dockerfile             Image produksi (Node 24 slim, data di volume /data)
-railway.toml           Konfigurasi deploy Railway (Dockerfile, healthcheck /)
-.dockerignore          Pengecualian build (data, uploads, .env, backups)
+.railway/railway.ts    Konfigurasi Railway IaC (service halo-coin, volume /data, Dockerfile, healthcheck /)
+.dockerignore          Pengecualian build (data, uploads, .env, backups, railway-upload)
 public/index.html      Markup dashboard Admin & User
 public/app.js          Semua interaksi (fetch, render, event delegation)
 public/style.css       Token desain (hijau #047857, gold #d9b96e, cream #f7f5ee)
@@ -88,32 +88,40 @@ Catatan publikasi:
 
 ## Deploy gratis 24/7 di Railway (tanpa kartu kredit)
 
-Railway Free bisa dipakai tanpa Visa/Mastercard: $5 kredit pemakaian per bulan, 1 project berisi hingga 3 service, 1 volume 0,5 GB per project, domain `*.up.railway.app`, dan service tidur saat tidak ada trafik lalu bangun otomatis saat ada permintaan. Project ini sudah dilengkapi `Dockerfile`, `.dockerignore`, dan `railway.toml` sehingga Railway cukup membangun image produksi Node 24 dan menyimpan SQLite, sesi, dan upload di volume `/data`.
+Aplikasi ini berjalan produksi di Railway Free (tanpa Visa/Mastercard): project `halo-coin-indonesia`, service `halo-coin`, volume `halo-coin-volume` di-mount ke `/data`, domain publik **https://halo-coin-production.up.railway.app**. Railway Free memberi $5 kredit pemakaian per bulan, 1 project berisi hingga 3 service, volume 0,5 GB per project, dan service tidur saat idle lalu bangun otomatis saat ada permintaan. Image produksi dibangun dari `Dockerfile` (Node 24 slim); SQLite (`/data/halo-coin.sqlite`), sesi (`/data/sessions.json`), dan upload (`/data/uploads`) semuanya di volume.
 
-Langkah sekali di dashboard Railway:
+Konfigurasi infrastruktur dikelola sebagai IaC di `.railway/railway.ts` (menggantikan `railway.toml` yang sudah deprecated; Railway berhenti membaca Config as Code pada 2027-01-01). Isinya: service `halo-coin` (builder `DOCKERFILE`, healthcheck `/` 120 detik, region `ams`), volume `halo-coin-volume` 500 MB, dan mount `/data`. SDK `railway` ada di `devDependencies` karena CLI memerlukannya untuk membaca file IaC.
 
-1. Buka https://railway.com, daftar/masuk dengan akun GitHub (`Riyadi11-dev`), lalu **New Project** -> **Deploy from GitHub repo** -> pilih `Riyadi11-dev/halo-coin-indonesia` (branch `master`).
-2. Di service yang dibuat, buka **Settings -> Volumes**, tambahkan volume dengan mount path `/data`.
-3. Di tab **Variables**, isi:
-   - `SESSION_SECRET` = teks acak minimal 32 karakter
-   - `ADMIN_EMAIL` dan `ADMIN_PASSWORD` = akun admin pertama
-   - `DATA_DIR` = `/data`
-   - `UPLOAD_DIR` = `/data/uploads`
-   - `TRUST_PROXY_HOPS` = `1`
-   - (`NODE_ENV=production` dan `PORT` sudah diatur otomatis oleh image; `DB_FILE` default `/data/halo-coin.sqlite`, sesi di `/data/sessions.json`.)
-4. Di **Settings -> Networking**, klik **Generate Domain** untuk mendapat alamat `https://<nama>.up.railway.app`.
-5. Buka domain tersebut, login admin dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+Variabel service di Railway (unmanaged — tidak ditulis ke repo):
 
-Pindahkan data lama ke volume (opsional, sekali saja, butuh Railway CLI: `npm install -g @railway/cli`, lalu `railway login` dan `railway link` di folder project):
+- `SESSION_SECRET` = teks acak minimal 32 karakter
+- `ADMIN_EMAIL` dan `ADMIN_PASSWORD` = akun admin pertama
+- `DATA_DIR` = `/data`
+- `UPLOAD_DIR` = `/data/uploads`
+- `TRUST_PROXY_HOPS` = `1`
+
+Langkah deploy ulang / mengubah konfigurasi (butuh Railway CLI: `npm install -g @railway/cli`, lalu `railway login` dan `railway link --project halo-coin-indonesia` di folder project):
+
+```bash
+railway up -y -d                          # bangun & deploy dari folder lokal
+railway config plan                       # pratinjau perubahan IaC
+railway config apply --yes                # terapkan perubahan IaC
+railway domain                            # alamat *.up.railway.app
+railway service restart -y                # restart container tanpa rebuild
+railway ssh                               # shell ke container (butuh SSH key terdaftar: railway ssh keys add)
+```
+
+Pindahkan data lama ke volume (sekali saja, orisinal di repo publik sehingga DB dan upload tidak di-commit):
 
 ```bash
 npm run export:railway
 railway volume add --mount-path /data
 railway volume files upload ./railway-upload/halo-coin.sqlite /halo-coin.sqlite --overwrite
-railway volume files upload ./railway-upload/uploads /uploads
+railway volume files upload ./railway-upload/uploads /            # folder uploads/ mendarat di /data/uploads
+railway service restart -y                # buka ulang DB setelah file diganti
 ```
 
-`npm run export:railway` membuat snapshot SQLite mandiri lewat `VACUUM INTO` (tetap konsisten walau server sedang berjalan dengan WAL) lalu menyalin seluruh isi `uploads/` ke folder `railway-upload/` (sudah di-`.gitignore`).
+`npm run export:railway` membuat snapshot SQLite mandiri lewat `VACUUM INTO` (tetap konsisten walau server sedang berjalan dengan WAL) lalu menyalin seluruh isi `uploads/` ke folder `railway-upload/` (sudah di-`.gitignore` dan `.dockerignore`).
 
 Catatan Railway Free:
 
